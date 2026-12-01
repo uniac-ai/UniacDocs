@@ -232,18 +232,18 @@ empty for a name without prices.
 
 ```text
 name      offer        first year  renews
-acme.app  unconfirmed  $11.63      $11.63
 acme.com  taken
 acme.dev  not known    $11.63      $11.63
+acme.app  unconfirmed  $11.63      $11.63
 
 3 names: 1 unconfirmed, 1 taken, 1 not known.
 Confirm a name before buying it: `uniac domain check <name>` asks the registrar now.
 ```
 
-The `offer` column is `unconfirmed`, `taken` or `not known`. After the
-first 50 names, `search` without `--all` stops listing and adds
-`Showing the first 50 in name order; --all prints every one.` to the count
-line; the count covers every name. `domain tlds` prints the columns `tld`,
+The `offer` column is `unconfirmed`, `taken` or `not known`. Without
+`--all`, `search` prints 50 names, those under the common top-level domains
+first, and adds `<n> more not shown; --all prints every name in name order.`
+to the count line; the count covers every name. `domain tlds` prints the columns `tld`,
 `first year` and `renews`, then `<n> top-level domains are sold. A name is
 one label under one of them.`
 

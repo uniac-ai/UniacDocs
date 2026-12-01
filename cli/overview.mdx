@@ -332,8 +332,10 @@ is, with its own caps of 4 open terminals per account and 2 per instance.
 
 `domain search <label>` reads the label's
 [offers](/resources/domain#offers) under every sold top-level domain and
-prints them in name order, one line per name with its offer and prices: the
-first 50 names, or with `--all` every one, then a count by offer. A listed
+prints them one line per name with its offer and prices, then a count by
+offer. Without `--all` it prints 50 names: those under `com`, `net`, `org`,
+`dev`, `app`, `io`, `co` and `xyz` first, where sold, then the rest in name
+order; with `--all`, every name in name order. A listed
 name is `unconfirmed`, `taken` or `not known`; `domain check <name>` reads
 that one name's offer at the registrar, `available` or `unavailable` with
 its reason, at the name's own one-year price and today's renewal price.
