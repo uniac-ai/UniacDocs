@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.37.
+This reference describes release 0.3.38.
 
 ## Invocation
 
@@ -33,9 +33,16 @@ usage.
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
+| `uniac domain search <label> [--all]` | List a label under every sold top-level domain, with its offer and prices. |
+| `uniac domain check <name>` | Check at the registrar whether a name can be bought now, and its prices. |
+| `uniac domain tlds` | List the sold top-level domains and a standard name's prices under each. |
 | `uniac domain list` | Print the account's domains and where each stands. |
 | `uniac domain retry <name>` | Start a new purchase of a domain whose purchase failed. |
 | `uniac domain auto-renew <name> on\|off` | Turn an active domain's yearly renewal on or off. |
+| `uniac domain delete <name> [--silent]` | Delete a domain the account holds nothing for. |
+| `uniac domain records <name>` | Print a domain's DNS records. |
+| `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a domain. |
+| `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
@@ -323,13 +330,38 @@ is, with its own caps of 4 open terminals per account and 2 per instance.
 
 ## Domains, routes and approvals
 
+`domain search <label>` reads the label's
+[offers](/resources/domain#offers) under every sold top-level domain and
+prints them in name order, one line per name with its offer and prices: the
+first 50 names, or with `--all` every one, then a count by offer. A listed
+name is `unconfirmed`, `taken` or `not known`; `domain check <name>` reads
+that one name's offer at the registrar, `available` or `unavailable` with
+its reason, at the name's own one-year price and today's renewal price.
+`domain tlds` prints the [sold top-level domains](/resources/domain#top-level-domains)
+in name order, each with a standard name's prices. None of these buys a
+name: a deployment that declares the domain requests it.
+
 `domain list` prints the account's [domains](/resources/domain#domains) in
-name order: where each purchase or holding stands, its price or expiry, and
-the next step. `domain retry <name>` starts a new purchase of a domain whose
-purchase failed, which waits for a person's approval again.
-`domain auto-renew <name> on|off` turns an active domain's
-[renewal](/resources/domain#renewal) on or off. The `domain` commands work
-from any directory and use the platform and credentials of `project create`.
+name order: where each purchase or holding stands, its price or expiry, when
+it was registered, and the next step. `domain retry <name>` starts a new
+purchase of a domain whose purchase failed, which waits for a person's
+approval again. `domain auto-renew <name> on|off` turns an active domain's
+[renewal](/resources/domain#renewal) on or off. `domain delete <name>`
+[deletes a domain](/resources/domain#deleting-a-domain) and its DNS records;
+in a terminal it names the domain's phase and asks for its typed name, and
+`--silent` and the absence of a terminal behave as for the
+[other deletes](#deleting-services-volumes-and-projects). A deployment that
+still declares a deleted domain requests it again.
+
+`domain records <name>` prints a domain's
+[DNS records](/resources/domain#dns-records) in the order they were added,
+each with its id. `domain record-add <name> <type> <host> <value>` adds a
+record; `<type>` is `MX`, `TXT` or `CNAME` in any case, and `--priority`
+gives an `MX` record's priority. `domain record-remove <name> <id>` removes
+the record with that id from the domain; in a terminal it names the record
+and asks for the domain's typed name, and `--silent` and the absence of a
+terminal behave as for the other deletes. The `domain` commands work from
+any directory and use the platform and credentials of `project create`.
 
 `route list` prints the linked project's [routes](/resources/domain#routes)
 in name order: each route's domain, service and port, and each hostname's
@@ -350,8 +382,9 @@ from any directory and uses the platform and credentials of `project create`.
 
 Each of these commands first checks that the platform serves its operation,
 and exits `deploy_failed` when it does not. A refusal, such as a retry of a
-domain whose purchase did not fail, prints the platform's reason and exits
-`deploy_failed`. [Output](/cli/output#domains-routes-and-approvals) describes
+domain whose purchase did not fail, a deletion of an active domain or an
+offer read past the account's registrar lookups, prints the platform's
+reason and exits `deploy_failed`. [Output](/cli/output#domains-routes-and-approvals) describes
 their reports.
 
 ## Deleting services, volumes and projects
