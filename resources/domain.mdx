@@ -208,7 +208,7 @@ port at `https://<hostname>` while the project has the service.
 | Hostname phase | Meaning |
 |---|---|
 | none | The platform has not yet decided whether the route holds the hostname. |
-| `pending` | The route holds it, and its certificate is being set up at the edge. |
+| `pending` | The route holds it, and the edge has not yet confirmed that it serves the hostname with its certificate: while the hostname is being set up, and whenever the edge stops confirming it. |
 | `ready` | The hostname and its certificate are set up at the edge. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), or another route holds the hostname (`in_use`). |
 
