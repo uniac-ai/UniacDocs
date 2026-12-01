@@ -45,7 +45,8 @@
             "group": "Resources",
             "pages": [
               "resources/service",
-              "resources/volume"
+              "resources/volume",
+              "resources/domain"
             ]
           },
           {
