@@ -25,15 +25,24 @@ Requesting a domain the account does not have starts its purchase. The
 platform reads the name's availability and its one-year price at the
 registrar; the price is the registrar's price plus the card fee, and the
 yearly renewal price is set the same way. The purchase then waits for a
-person to approve or decline it, at that price, from the bell in the
-[dashboard](https://uniac.ai). On approval, the availability is read again,
-the account's card is charged, and the domain is registered once the charge
-is paid.
+person to approve or decline it, at that price, in the dashboard. On
+approval, the availability is read again, the account's card is charged, and
+the domain is registered once the charge is paid.
+
+A purchase is decided only in the dashboard, by a person signed in to it.
+The dashboard's bell lists the pending approvals, and its **Approvals** page,
+[`https://uniac.ai/approvals`](https://uniac.ai/approvals), lists them with
+**Approve** and **Decline**. Each states the name, the one-year price and the
+yearly renewal price, as in `Buy example.com for one year for $11.63. It
+renews each year for $11.63 while auto-renew is on.` The **Domains** page,
+[`https://uniac.ai/domains`](https://uniac.ai/domains), lists the account's
+domains: it retries a failed purchase, turns an active domain's auto-renew on
+or off, and opens the Approvals page for a purchase awaiting approval.
 
 | Phase | Meaning | Next step |
 |---|---|---|
 | `requested` | The name's availability and price are being read at the registrar. | Wait. |
-| `awaiting_approval` | The price is known, and the purchase waits for a person's decision. | Approve or decline it from the bell in the dashboard. |
+| `awaiting_approval` | The price is known, and the purchase waits for a person's decision. | Approve or decline it on the dashboard's Approvals page. |
 | `awaiting_payment` | Approved; the charge is being collected. | Wait. |
 | `registering` | Paid; the domain is being registered. | Wait. |
 | `active` | The account holds the domain until its expiry. | Turn [auto-renew](#renewal) off or on. |
