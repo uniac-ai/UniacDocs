@@ -13,8 +13,9 @@ if its read fails, an error block. `service delete`, `volume delete` and
 confirmation question on stderr. `logs` prints instance output on stdout, and
 its notices and error blocks on stderr. `exec` prints its command's stdout
 on stdout and its stderr on stderr, and its own notices and error blocks on
-stderr. `usage` prints its report on stdout and an error block on stderr.
-These reports are text;
+stderr. `usage`, the `domain` commands, `route list` and `approval list`
+print their report on stdout and an error block on stderr; `route delete`
+prints as the other deletes do. These reports are text;
 `plan --json` is the JSON output. Help and
 argument-parsing errors go to stderr and leave stdout empty.
 
@@ -36,7 +37,16 @@ shows shared image work under `Building` and named services under
 a declared replica count and a declared size, grouped by package for a
 workspace. `--full`
 adds environment values, the start command, and the source definition's
-name.
+name. `Domains` and `Routes` follow when the project declares any, read from
+the files alone:
+
+```text
+Domains
+  example.com  the deploy requests its purchase if the account does not hold it; a person approves it in the dashboard
+
+Routes
+  storefront  www.example.com, shop.example.com  → web:8080
+```
 
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
@@ -51,9 +61,11 @@ description and what its digest identifies.
 ## Deployment record
 
 The root line names the local project. Its children report `plan`,
-`link`, `build`, `push <service>`, `submit <service>`, and `observe <service>`.
-They include the digest of the generated description, project slug, image
-count, pushed image digest and observed status when available. Displayed
+`link`, `domains and routes` when the project declares any, `build`,
+`push <service>`, `submit <service>`, and `observe <service>`.
+They include the digest of the generated description, project slug, the
+number of domains and routes applied, image count, pushed image digest and
+observed status when available. Displayed
 digests are shortened, and image references and digests appear in the record
 section.
 
@@ -143,6 +155,57 @@ release outcomes only.
 Platform warnings are passed through, including unresolved
 [environment references](/resources/service#environment-and-references).
 
+## Domains, routes and approvals
+
+`deploy` adds a `domain` block for each domain the project declares and a
+`route` block for each route, after the volume blocks, as it read them again
+after the release; a failed read keeps what applying them established.
+`domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
+`route list` prints `route` blocks after a `project` row, and `approval list`
+prints `approval` blocks. A `platform` row comes first when the platform
+differs from production.
+
+```text
+domain    example.com
+  change  purchase requested
+  state   awaiting approval to buy it for $11.63 for one year; it renews each year for $11.63 while auto-renew is on
+  next    approve or decline it from the bell in the dashboard
+
+route       storefront
+  change    created
+  domain    example.com
+  service   web, port 8080
+  hostname  www.example.com: refused, the account does not hold example.com, or it is not active
+
+approval   apr_3k9
+  action   purchase
+  subject  domains.uniac.ai/domains/example.com
+  summary  Buy example.com for one year for $11.63. It renews each year for $11.63 while auto-renew is on.
+  state    pending since 2026-12-01T09:00:02Z
+  next     approve or decline it from the bell in the dashboard
+```
+
+| Row | Representation |
+|---|---|
+| `domain` | The domain's name, or in a route block the route's domain. |
+| `change` | What this `deploy` did: `purchase requested` for a domain it requested, `created` or `updated` for a route. Absent when it left the object as it stood, and outside `deploy`. |
+| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the one-year price and the renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year for <price>` or `; auto-renew is off, so it expires then`; the reason of a failure. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
+| `renewal` | A renewal under way: `charging the renewal`, `payment failed: <reason>; charged again at <time>`, or `paid: extending the registration`. |
+| `next` | What a person can do: `approve or decline it from the bell in the dashboard`, or run `uniac domain retry <name>`, after the card is fixed or added for a failed payment. |
+| `route` | The route's name. |
+| `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, getting its certificate at the edge`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
+| `approval` | The approval's id. |
+| `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
+
+Prices are in US dollars, to the cent, and times are RFC 3339 in UTC. With
+nothing to list, `domain list` prints `This account has no domains.`,
+`route list` prints `The project <name> has no routes.`, and `approval list`
+prints `This account has no approvals.`, or `no <phase> approvals` with
+`--phase`. When the platform differs from production, each names it, as in
+`This account has no domains on <platform-url>.` and
+`The project <name> on <platform-url> has no routes.`
+
 ## Deletion output
 
 A successful `service delete` prints its first line below, and the second for
@@ -155,6 +218,12 @@ Volume <volume> is unbound and keeps its data; `uniac volume delete <volume>` de
 Deleted volume <name> and its data from project <project>.
 Deleted project <name>.
 The platform finishes removing its services, endpoints and volumes on its own; the name <name> stays taken until it has.
+```
+
+A successful `route delete` prints one line:
+
+```text
+Deleted route <name> from project <project>. Its hostnames are no longer served: <hostname>, <hostname>.
 ```
 
 When the platform differs from production, `on <platform-url>` follows the
@@ -312,18 +381,19 @@ and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`,
-`service delete`, `volume delete`, `project delete` and `usage`:
+`service delete`, `volume delete`, `project delete`, `usage`, and the
+`domain`, `route` and `approval` commands:
 
 | Exit | Code | Condition |
 |---|---|---|
 | 0 | — | The command succeeded. |
-| 2 | `usage` | Invalid invocation, including `logs -f` with `--previous`, a `--month` not written `YYYY-MM`, a delete without `--silent` and without a terminal, or a typed name that does not match; nothing is deployed or deleted and no code is printed on stdout. |
+| 2 | `usage` | Invalid invocation, including `logs -f` with `--previous`, a `--month` not written `YYYY-MM`, a `domain auto-renew` value other than `on` or `off`, a `--phase` other than `pending`, `approved` or `declined`, a delete without `--silent` and without a terminal, or a typed name that does not match; nothing is deployed or deleted and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, or platform/project API HTTP 401. |
 | 4 | `not_linked` | Missing binding after credential selection, project absent or mismatched with the binding, `UNIAC_PROJECT_URL` naming no project on the account, binding/platform conflict, or deployment's picker found no projects. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure. |
-| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses and an `--instance` that matches no instance or several), a delete the platform refuses (including a missing service, volume or project and a volume a service is bound to), and a month or project `usage` does not find on the account. |
+| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses and an `--instance` that matches no instance or several), a delete the platform refuses (including a missing service, volume, route or project and a volume a service is bound to), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change or route write. |
 | 9 | `unreachable` | A platform request was classified as unreachable, or an instance's logs stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. Nothing had failed by then; `uniac status` or the dashboard shows how it ends. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure. |

@@ -1,0 +1,156 @@
+---
+title: "Domains and routes"
+description: "An account holds domains bought through Uniac. A project's routes serve one of its services' HTTP at hostnames under a domain the account holds."
+---
+
+
+An account holds domains bought through Uniac. A project's routes serve one
+of its services' HTTP at hostnames under a domain the account holds, such as
+`www.example.com` under `example.com`.
+
+## Domains
+
+A domain belongs to the account, not to a project, so several projects can
+declare the same domain. Uniac buys it from its registrar for one year and
+registers it with Uniac as the registrant and WHOIS privacy on. The account
+**holds** the domain once it is registered.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | Yes | The domain: one label under a sold top-level domain, `.com`, `.net`, `.org`, `.dev` or `.app`, such as `example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. A hostname under the domain, such as `www.example.com`, is served by a [route](#routes). |
+
+### Purchase
+
+Requesting a domain the account does not have starts its purchase. The
+platform reads the name's availability and its one-year price at the
+registrar; the price is the registrar's price plus the card fee, and the
+yearly renewal price is set the same way. The purchase then waits for a
+person to approve or decline it, at that price, in the dashboard. On
+approval, the availability is read again, the account's card is charged, and
+the domain is registered once the charge is paid.
+
+A purchase is decided only in the dashboard, by a person signed in to it.
+The dashboard's bell lists the pending approvals, and its **Approvals** page,
+[`https://uniac.ai/approvals`](https://uniac.ai/approvals), lists them with
+**Approve** and **Decline**. Each states the name, the one-year price and the
+yearly renewal price, as in `Buy example.com for one year for $11.63. It
+renews each year for $11.63 while auto-renew is on.` The **Domains** page,
+[`https://uniac.ai/domains`](https://uniac.ai/domains), lists the account's
+domains: it retries a failed purchase, turns an active domain's auto-renew on
+or off, and opens the Approvals page for a purchase awaiting approval.
+
+| Phase | Meaning | Next step |
+|---|---|---|
+| `requested` | The name's availability and price are being read at the registrar. | Wait. |
+| `awaiting_approval` | The price is known, and the purchase waits for a person's decision. | Approve or decline it on the dashboard's Approvals page. |
+| `awaiting_payment` | Approved; the charge is being collected. | Wait. |
+| `registering` | Paid; the domain is being registered. | Wait. |
+| `active` | The account holds the domain until its expiry. | Turn [auto-renew](#renewal) off or on. |
+| `expired` | The registration ended without a renewal. | — |
+| `unavailable` | The name cannot be bought: it is registered or another account is buying it (`taken`), or the registry sells it at a premium price, which Uniac does not offer (`premium`). | Retry, if the name may have come free. |
+| `declined` | A person declined the purchase. | Retry to ask again. |
+| `payment_failed` | The charge was not paid: the card was declined (`card_declined`), or the account has no card (`no_payment_method`). Nothing was registered. | Fix or add the card in the dashboard, then retry. |
+| `registration_failed` | The registry refused the registration after payment (`registry_refused`). | Uniac refunds the charge. Retry starts a new purchase. |
+
+A **retry** starts a new purchase of a domain whose purchase failed
+(`unavailable`, `declined`, `payment_failed` or `registration_failed`),
+which waits for a person's approval again. Deploying a composition that
+declares the domain leaves a failed purchase as it stands.
+
+### Renewal
+
+A domain renews each year while its auto-renew is on, as it is from its
+request. From 30 days before its expiry, the renewal is charged at the
+renewal price; a charge that is not paid is tried again a day later, until
+the expiry. Once the charge is paid, the registration is extended by one
+year. A renewal under way is `charging`, `payment_failed` until its next
+attempt, or `renewing` once paid.
+
+Only an active domain's auto-renew changes. With auto-renew off, no renewal
+is charged, and the domain expires at the end of its registration; a renewal
+whose charge was already issued completes. Turning auto-renew off is how the
+account lets a domain go.
+
+## Routes
+
+A route belongs to a project and serves the HTTP of one of its services, at
+a port, for hostnames under a domain the account holds. Its name is a DNS
+label, unique within the project.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `domain` | Yes | A domain the account holds, such as `example.com`. |
+| `hostnames` | Yes | 1 to 10 hostnames under the domain, each named once, such as `www.example.com`. A hostname is neither the domain itself nor a wildcard. |
+| `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
+| `port` | Yes | The service's listen port, 1 to 65535. |
+
+An account's routes name at most 25 hostnames in all.
+
+A route is an exposure of its own: a service reached at a route's hostnames
+needs no [public endpoint](/resources/service#public-endpoints), and its
+public endpoints keep their own addresses. A route can name a service the
+project does not have yet: its hostnames answer 404 until the service is
+deployed, and reach it from then on. A route's state describes its hostnames
+and its service, not whether the application answers on the port.
+
+### Hostnames
+
+A route **holds** a hostname when the account holds the route's domain and
+no earlier route holds the hostname. One route across the platform holds
+each hostname: the earliest created route that names it. When that route
+lets the hostname go, the next route that names it takes it. A route's other
+hostnames are served whatever happens to one of them. The holding is decided
+after each change to a route and to the account's domains, so a route
+created while its domain's purchase waits holds its hostnames once the
+domain is active.
+
+Uniac sets up each held hostname at its HTTP edge, its DNS record and
+certificate included. Once it is set up, the hostname reaches the service's
+port at `https://<hostname>` while the project has the service.
+
+| Hostname phase | Meaning |
+|---|---|
+| none | The platform has not yet decided whether the route holds the hostname. |
+| `pending` | The route holds it, and its certificate is being set up at the edge. |
+| `ready` | The hostname and its certificate are set up at the edge. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
+| `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), or another route holds the hostname (`in_use`). |
+
+### Route lifecycle
+
+A route stays until it is deleted, including after its declaration leaves
+the composition. An update replaces its whole configuration, and a hostname
+it keeps stays served throughout. Deleting a route stops serving its
+hostnames at once and removes their certificates; its domain stays with the
+account. Deleting the project deletes its routes.
+
+## YAML composition example
+
+In [YAML composition](/composition/yaml#domains-and-routes), a domain and a
+route are resources beside the service definitions and deployment
+declarations.
+
+```yaml
+resources:
+  web-code:
+    type: service
+    build: .
+  web:
+    type: deployment
+    from: web-code
+  shop:
+    type: domain
+    name: example.com
+  storefront:
+    type: route
+    domain: example.com
+    hostnames: [www.example.com, shop.example.com]
+    service: web
+    port: 8080
+```
+
+Deploying this composition requests `example.com` when the account does not
+have it, which starts its purchase, and creates the route `storefront`. Once
+a person approves the purchase and the domain is registered, the route holds
+both hostnames, and each reaches `web` on port 8080 at its `https://` address
+once its certificate is set up. `web` declares no public endpoint, so the
+route's hostnames are its public addresses.

@@ -53,16 +53,32 @@ The API's replicas reach the database through its service identity; the
 database's replica stores persistent data on its volume. Public clients need
 an endpoint for the API, while the database can remain private.
 
+## Domains and routes
+
+An account can hold domains, which Uniac buys from its registrar and
+registers for one year, with Uniac as the registrant. A purchase waits for a
+person to approve its price in the dashboard, and the account's card is
+charged before the domain is registered. A domain renews each year while its
+auto-renew is on.
+
+A project's **route** serves one of its services' HTTP at hostnames under a
+domain the account holds, such as `www.example.com` under `example.com`. One
+route holds each hostname, and Uniac sets up each held hostname at its HTTP
+edge with a certificate. A route is an exposure of its own, beside the
+service's public endpoints.
+
 ## Project lifetime
 
-The project keeps its services running independently of the application
-description: a service stays until it is deleted, including after its
-declaration leaves the description.
+The project keeps its services and routes independently of the application
+description: each stays until it is deleted, including after its declaration
+leaves the description.
 
 The [dashboard](https://uniac.ai) opens an account's projects and their
-services without a local application description. A project's **Settings**
+services without a local application description, each project at
+`https://uniac.ai/projects/<name>`. A project's **Settings**
 offers **Delete project**, confirmed by typing its name. Deletion destroys its
-services, endpoints, and every volume and its data, including unbound volumes.
+services, endpoints, routes, and every volume and its data, including unbound
+volumes. The account's domains stay.
 
 ## Usage
 
@@ -82,6 +98,10 @@ several declarations can instantiate the same definition. Deploying the
 project creates or updates the service of every deployment declaration in its
 packages. Each service runs the replicas its execution type allows.
 
+A composition can also declare domains and the project's routes. Deploying
+the project requests each declared domain the account does not have, which
+starts its purchase, and creates or updates each declared route.
+
 A package is a directory containing a description. Each package keeps its
 own resource and reference scope: workspace inclusion combines the packages'
 deployments, and each package's definitions and environment references stay
@@ -89,5 +109,5 @@ within that package. Service names are unique across the project.
 
 [Composition in YAML](/composition/yaml) introduces the description file
 and combines these parts in an example. Detailed configuration and lifecycle
-information is available for [Service](/resources/service) and
-[Volume](/resources/volume).
+information is available for [Service](/resources/service),
+[Volume](/resources/volume) and [Domains and routes](/resources/domain).

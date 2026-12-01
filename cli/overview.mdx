@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.36.
+This reference describes release 0.3.37.
 
 ## Invocation
 
@@ -21,7 +21,7 @@ usage.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment in the owning project. |
+| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment, domain and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
 | `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
@@ -33,6 +33,12 @@ usage.
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
+| `uniac domain list` | Print the account's domains and where each stands. |
+| `uniac domain retry <name>` | Start a new purchase of a domain whose purchase failed. |
+| `uniac domain auto-renew <name> on\|off` | Turn an active domain's yearly renewal on or off. |
+| `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
+| `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
+| `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
@@ -101,7 +107,8 @@ operations. Each operation captures its destination when it starts, so a
 concurrent relink applies to later operations. Relinking changes where later
 commands deploy; remote services stay where they are.
 
-`deploy`, `status`, `logs`, `exec` and the [service and volume deletes](#deleting-services-volumes-and-projects)
+`deploy`, `status`, `logs`, `exec`, `route list`, `route delete` and the
+[service and volume deletes](#deleting-services-volumes-and-projects)
 select their destination as follows:
 
 - A nonempty `UNIAC_PROJECT_URL` names a project by its gateway URL or slug,
@@ -114,8 +121,8 @@ select their destination as follows:
   binding without `platform_url` uses the selected default platform; one
   without `gateway_url` derives the gateway from its slug.
 - Without a binding or override, `deploy` opens the project picker and saves
-  the selected binding; `status`, `logs`, `exec` and the service and volume
-  deletes report that the project is not linked.
+  the selected binding; `status`, `logs`, `exec`, the route commands and the
+  service and volume deletes report that the project is not linked.
 
 `status` reads the project that the binding or `UNIAC_PROJECT_URL` names.
 It reads every service in the project, including services missing
@@ -131,7 +138,8 @@ from one declaration.
 `plan` performs [description validation](/composition/yaml#validation) offline
 and needs neither credentials nor Docker. It composes the complete graph and
 checks that its build paths exist; image builds and remote checks happen in
-`deploy`. `--full` expands the
+`deploy`. Its text preview also lists the declared domains and routes, so a
+purchase that `deploy` would request shows before anything is applied. `--full` expands the
 text preview; `--json` returns the generated description, as specified in
 [Output](/cli/output#plan-output).
 
@@ -145,6 +153,21 @@ platform. It looks up the project's slug and requires the returned name, slug
 and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
 names in the account-level project listing. A saved binding is optional
 because deployment can select an existing project interactively.
+
+A project that declares [domains or routes](/resources/domain) has them
+applied after the project check and before image work. Deployment first
+checks that the platform serves them, domains on the account and routes on
+the project, and exits `deploy_failed` before applying anything when it does
+not. It then requests each declared domain the account does not have, which
+starts its purchase, and leaves every other declared domain as it stands,
+including one whose purchase failed, which `domain retry` starts again. Each
+declared route is created when the project does not have it, updated when
+its configuration differs, and otherwise left alone. Removing a declaration
+deletes nothing. A refusal stops the deployment before image work, and the
+domains and routes applied before it stay. Deployment waits on neither a
+purchase nor a hostname: after the release, it reads each declared domain
+and route again and reports where each stands, as
+[Output](/cli/output#domains-routes-and-approvals) shows.
 
 For [service sources](/resources/service#required-and-optional-configuration), deployment pulls
 prebuilt images using local Docker credentials or builds from the current
@@ -297,6 +320,39 @@ closed before the terminal ended; 130 is SIGINT or SIGTERM sent to the CLI
 itself. An end other than the program's own exit writes one line on stderr,
 as [Output](/cli/output#exec-output) shows. A terminal is refused as an exec
 is, with its own caps of 4 open terminals per account and 2 per instance.
+
+## Domains, routes and approvals
+
+`domain list` prints the account's [domains](/resources/domain#domains) in
+name order: where each purchase or holding stands, its price or expiry, and
+the next step. `domain retry <name>` starts a new purchase of a domain whose
+purchase failed, which waits for a person's approval again.
+`domain auto-renew <name> on|off` turns an active domain's
+[renewal](/resources/domain#renewal) on or off. The `domain` commands work
+from any directory and use the platform and credentials of `project create`.
+
+`route list` prints the linked project's [routes](/resources/domain#routes)
+in name order: each route's domain, service and port, and each hostname's
+[phase](/resources/domain#hostnames). `route delete <name>` deletes a route
+at once: its hostnames stop being served. In a terminal it names the
+hostnames that stop being served and asks for the route's typed name;
+`--silent` and the absence of a terminal behave as for the
+[other deletes](#deleting-services-volumes-and-projects). Removing a route
+from `uniac.yaml` deletes nothing, and a deployment that still declares it
+creates it again.
+
+`approval list` prints the account's approvals, newest first: what each
+allows, the requester's summary, and whether a person approved or declined
+it. `--phase` takes `pending`, `approved` or `declined` and prints only that
+phase. A person approves or declines each in the dashboard, from its bell or
+its [Approvals page](/resources/domain#purchase); the CLI reads approvals. `approval list` works
+from any directory and uses the platform and credentials of `project create`.
+
+Each of these commands first checks that the platform serves its operation,
+and exits `deploy_failed` when it does not. A refusal, such as a retry of a
+domain whose purchase did not fail, prints the platform's reason and exits
+`deploy_failed`. [Output](/cli/output#domains-routes-and-approvals) describes
+their reports.
 
 ## Deleting services, volumes and projects
 
