@@ -41,7 +41,7 @@ is paid.
 | `unavailable` | The name cannot be bought: it is registered or another account is buying it (`taken`), or the registry sells it at a premium price, which Uniac does not offer (`premium`). | Retry, if the name may have come free. |
 | `declined` | A person declined the purchase. | Retry to ask again. |
 | `payment_failed` | The charge was not paid: the card was declined (`card_declined`), or the account has no card (`no_payment_method`). Nothing was registered. | Fix or add the card in the dashboard, then retry. |
-| `registration_failed` | The registry refused the registration after payment (`registry_refused`). | Retry, which starts a new purchase. |
+| `registration_failed` | The registry refused the registration after payment (`registry_refused`). | Uniac refunds the charge. Retry starts a new purchase. |
 
 A **retry** starts a new purchase of a domain whose purchase failed
 (`unavailable`, `declined`, `payment_failed` or `registration_failed`),
