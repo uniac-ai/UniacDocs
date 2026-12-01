@@ -190,10 +190,12 @@ approval   apr_3k9
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 
 Prices are in US dollars, to the cent, and times are RFC 3339 in UTC. With
-nothing to list, `domain list` prints `This account has no domains on
-<platform-url>.`, `route list` prints `The project <name> has no routes.`,
-and `approval list` prints `This account has no approvals on <platform-url>.`,
-or `no <phase> approvals` with `--phase`.
+nothing to list, `domain list` prints `This account has no domains.`,
+`route list` prints `The project <name> has no routes.`, and `approval list`
+prints `This account has no approvals.`, or `no <phase> approvals` with
+`--phase`. When the platform differs from production, each names it, as in
+`This account has no domains on <platform-url>.` and
+`The project <name> on <platform-url> has no routes.`
 
 ## Deletion output
 
