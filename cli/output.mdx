@@ -37,7 +37,16 @@ shows shared image work under `Building` and named services under
 a declared replica count and a declared size, grouped by package for a
 workspace. `--full`
 adds environment values, the start command, and the source definition's
-name.
+name. `Domains` and `Routes` follow when the project declares any, read from
+the files alone:
+
+```text
+Domains
+  example.com  the deploy requests its purchase if the account does not hold it; a person approves it in the dashboard
+
+Routes
+  storefront  www.example.com, shop.example.com  → web:8080
+```
 
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
@@ -159,7 +168,7 @@ differs from production.
 ```text
 domain    example.com
   change  purchase requested
-  state   awaiting approval to buy it for $11.63 for one year
+  state   awaiting approval to buy it for $11.63 for one year; it renews each year for $11.63 while auto-renew is on
   next    approve or decline it from the bell in the dashboard
 
 route       storefront
@@ -180,12 +189,12 @@ approval   apr_3k9
 |---|---|
 | `domain` | The domain's name, or in a route block the route's domain. |
 | `change` | What this `deploy` did: `purchase requested` for a domain it requested, `created` or `updated` for a route. Absent when it left the object as it stood, and outside `deploy`. |
-| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the price while `awaiting_approval`; `active until <time>`, followed by `; renews each year for <price>` or `; auto-renew is off, so it expires then`; the reason of a failure. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
+| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the one-year price and the renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year for <price>` or `; auto-renew is off, so it expires then`; the reason of a failure. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
 | `renewal` | A renewal under way: `charging the renewal`, `payment failed: <reason>; charged again at <time>`, or `paid: extending the registration`. |
 | `next` | What a person can do: `approve or decline it from the bell in the dashboard`, or run `uniac domain retry <name>`, after the card is fixed or added for a failed payment. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`, `pending, getting its certificate at the edge`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, getting its certificate at the edge`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 

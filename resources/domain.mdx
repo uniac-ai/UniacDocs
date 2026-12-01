@@ -89,9 +89,9 @@ An account's routes name at most 25 hostnames in all.
 A route is an exposure of its own: a service reached at a route's hostnames
 needs no [public endpoint](/resources/service#public-endpoints), and its
 public endpoints keep their own addresses. A route can name a service the
-project does not have yet; its hostnames reach the service once it is
-deployed. A route's state describes its hostnames and its service, not
-whether the application answers on the port.
+project does not have yet: its hostnames answer 404 until the service is
+deployed, and reach it from then on. A route's state describes its hostnames
+and its service, not whether the application answers on the port.
 
 ### Hostnames
 
@@ -105,14 +105,14 @@ created while its domain's purchase waits holds its hostnames once the
 domain is active.
 
 Uniac sets up each held hostname at its HTTP edge, its DNS record and
-certificate included. The hostname then reaches the service's port at
-`https://<hostname>`.
+certificate included. Once it is set up, the hostname reaches the service's
+port at `https://<hostname>` while the project has the service.
 
 | Hostname phase | Meaning |
 |---|---|
 | none | The platform has not yet decided whether the route holds the hostname. |
 | `pending` | The route holds it, and its certificate is being set up at the edge. |
-| `ready` | It reaches the service at `https://<hostname>`, with a certificate. |
+| `ready` | The hostname and its certificate are set up at the edge. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), or another route holds the hostname (`in_use`). |
 
 ### Route lifecycle

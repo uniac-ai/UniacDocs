@@ -21,7 +21,7 @@ usage.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment in the owning project. |
+| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment, domain and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
 | `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
@@ -138,7 +138,8 @@ from one declaration.
 `plan` performs [description validation](/composition/yaml#validation) offline
 and needs neither credentials nor Docker. It composes the complete graph and
 checks that its build paths exist; image builds and remote checks happen in
-`deploy`. `--full` expands the
+`deploy`. Its text preview also lists the declared domains and routes, so a
+purchase that `deploy` would request shows before anything is applied. `--full` expands the
 text preview; `--json` returns the generated description, as specified in
 [Output](/cli/output#plan-output).
 
