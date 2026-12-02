@@ -161,15 +161,29 @@ Platform warnings are passed through, including unresolved
 `route` block for each route, after the volume blocks, as it read them again
 after the release; a failed read keeps what applying them established.
 `domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
-`route list` prints `route` blocks after a `project` row, and `approval list`
-prints `approval` blocks. A `platform` row comes first when the platform
-differs from production.
+`domain check` prints an `offer` block, `domain records` and
+`domain record-add` print `record` blocks, `route list` prints `route`
+blocks after a `project` row, and `approval list` prints `approval` blocks.
+A `platform` row comes first when the platform differs from production.
 
 ```text
 domain    example.com
   change  purchase requested
-  state   awaiting approval to buy it for $11.63 for one year; it renews each year for $11.63 while auto-renew is on
+  state   awaiting approval to buy it for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on
   next    approve or decline it from the bell in the dashboard
+
+domain        shop.dev
+  state       active until 2027-12-01T09:00:41Z; renews each year at the registrar's renewal price, $11.63 today
+  registered  2026-12-01T09:00:41Z
+
+offer    example.net
+  state  available for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today
+  next   declare it in uniac.yaml and deploy; a person approves the purchase from the bell in the dashboard
+
+record    rec_7d2
+  domain  shop.dev
+  sets    MX @ smtp.google.com, priority 1
+  state   pending: being written at the registrar
 
 route       storefront
   change    created
@@ -180,31 +194,58 @@ route       storefront
 approval   apr_3k9
   action   purchase
   subject  domains.uniac.ai/domains/example.com
-  summary  Buy example.com for one year for $11.63. It renews each year for $11.63 while auto-renew is on.
+  summary  Buy example.com for one year for $11.63. It renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on.
   state    pending since 2026-12-01T09:00:02Z
   next     approve or decline it from the bell in the dashboard
 ```
 
 | Row | Representation |
 |---|---|
-| `domain` | The domain's name, or in a route block the route's domain. |
+| `domain` | The domain's name, or in a route or record block the domain it is on. |
 | `change` | What this `deploy` did: `purchase requested` for a domain it requested, `created` or `updated` for a route. Absent when it left the object as it stood, and outside `deploy`. |
-| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the one-year price and the renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year for <price>` or `; auto-renew is off, so it expires then`; the reason of a failure. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
+| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the one-year price and today's renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year at the registrar's renewal price, <price> today` or `; auto-renew is off, so it expires then`; the reason of a failure, such as `unavailable: a trademark is registered for the name, and Uniac does not register a name under a trademark notice`. In an offer block, `available for <price> for one year; it renews each year at the registrar's renewal price, <price> today`, or `unavailable:` with the reason. In a record block, `pending: being written at the registrar`, `ready`, or `refused: the account does not hold <domain>, or it is not active; it is written once the domain is active`. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
+| `registered` | When the registry registered the domain. Absent until the domain is held. |
 | `renewal` | A renewal under way: `charging the renewal`, `payment failed: <reason>; charged again at <time>`, or `paid: extending the registration`. |
-| `next` | What a person can do: `approve or decline it from the bell in the dashboard`, or run `uniac domain retry <name>`, after the card is fixed or added for a failed payment. |
+| `next` | What a person can do: `approve or decline it from the bell in the dashboard`; run `uniac domain retry <name>`, after the card is fixed or added for a failed payment; for a name unavailable for a premium price or a trademark, `` choose another name: remove <name> from uniac.yaml, then run `uniac domain delete <name>` ``; or, for an available offer, declare the name and deploy. |
+| `offer` | The name checked. |
+| `record` | The record's id, which `domain record-remove` takes. |
+| `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, getting its certificate at the edge`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 
 Prices are in US dollars, to the cent, and times are RFC 3339 in UTC. With
 nothing to list, `domain list` prints `This account has no domains.`,
-`route list` prints `The project <name> has no routes.`, and `approval list`
-prints `This account has no approvals.`, or `no <phase> approvals` with
-`--phase`. When the platform differs from production, each names it, as in
+`domain records` prints `Domain <name> has no DNS records.`, `route list`
+prints `The project <name> has no routes.`, and `approval list` prints
+`This account has no approvals.`, or `no <phase> approvals` with `--phase`.
+When the platform differs from production, each names it, as in
 `This account has no domains on <platform-url>.` and
 `The project <name> on <platform-url> has no routes.`
+
+`domain search` and `domain tlds` print a table, one line per name or
+top-level domain with no padding after a line's last cell, after a
+`platform` row when the platform differs from production. A price column is
+empty for a name without prices.
+
+```text
+name      offer        first year  renews
+acme.com  taken
+acme.dev  not known    $11.63      $11.63
+acme.app  unconfirmed  $11.63      $11.63
+
+3 names: 1 unconfirmed, 1 taken, 1 not known.
+Confirm a name before buying it: `uniac domain check <name>` asks the registrar now.
+```
+
+The `offer` column is `unconfirmed`, `taken` or `not known`. Without
+`--all`, `search` prints 50 names, those under the common top-level domains
+first, and adds `<n> more not shown; --all prints every name in name order.`
+to the count line; the count covers every name. `domain tlds` prints the columns `tld`,
+`first year` and `renews`, then `<n> top-level domains are sold. A name is
+one label under one of them.`
 
 ## Deletion output
 
@@ -226,8 +267,18 @@ A successful `route delete` prints one line:
 Deleted route <name> from project <project>. Its hostnames are no longer served: <hostname>, <hostname>.
 ```
 
+A successful `domain delete` prints the first line below, with the phase the
+domain was in, and a successful `domain record-remove` the second, with the record
+as its `sets` row reads:
+
+```text
+Deleted domain <name>, which was <phase>. A deploy whose uniac.yaml still declares it requests it again.
+Removed <record> from <domain>; the registrar's entry is removed after.
+```
+
 When the platform differs from production, `on <platform-url>` follows the
-project name. A failure prints the error block below.
+project name, the deleted domain's name, or the record's domain. A failure
+prints the error block below.
 
 ## Usage output
 
@@ -393,7 +444,7 @@ The following exit codes apply to `deploy`, `status`, `logs`,
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure. |
-| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses and an `--instance` that matches no instance or several), a delete the platform refuses (including a missing service, volume, route or project and a volume a service is bound to), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change or route write. |
+| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses and an `--instance` that matches no instance or several), a delete the platform refuses (including a missing service, volume, route, project, domain or record, a volume a service is bound to, a domain the account holds or is buying, and a record that is not on the named domain), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change, offer read, record addition or route write. |
 | 9 | `unreachable` | A platform request was classified as unreachable, or an instance's logs stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. Nothing had failed by then; `uniac status` or the dashboard shows how it ends. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure. |
