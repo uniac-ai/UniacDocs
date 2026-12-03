@@ -1,13 +1,13 @@
 ---
 title: "Domains and routes"
-description: "An account holds domains bought through Uniac, with the DNS records it sets on them. A project's routes serve one of its services' HTTP at hostnames under a domain the account holds."
+description: "An account holds domains bought through Uniac, with the DNS records it sets on them. A project's routes serve one of its services' HTTP at a domain the account holds and names under it."
 ---
 
 
 An account holds domains bought through Uniac, with the DNS records it sets
-on them. A project's routes serve one of its services' HTTP at hostnames
-under a domain the account holds, such as `www.example.com` under
-`example.com`.
+on them. A project's routes serve one of its services' HTTP at a domain the
+account holds and names under it, such as `example.com` and
+`www.example.com`.
 
 ## Domains
 
@@ -18,7 +18,7 @@ registers it with Uniac as the registrant and WHOIS privacy on. The account
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | Yes | The domain: one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. A hostname under the domain, such as `www.example.com`, is served by a [route](#routes). |
+| `name` | Yes | The domain: one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
 
 ### Top-level domains
 
@@ -171,13 +171,13 @@ takes it out of every read at once, and its entry at the registrar after.
 ## Routes
 
 A route belongs to a project and serves the HTTP of one of its services, at
-a port, for hostnames under a domain the account holds. Its name is a DNS
+a port, for a domain the account holds and names under it. Its name is a DNS
 label, unique within the project.
 
 | Field | Required | Meaning |
 |---|---|---|
 | `domain` | Yes | A domain the account holds, such as `example.com`. |
-| `hostnames` | Yes | 1 to 10 hostnames under the domain, each named once, such as `www.example.com`. A hostname is neither the domain itself nor a wildcard. |
+| `hostnames` | Yes | 1 to 10 hostnames, each the domain or a name under it, named once, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
 | `port` | Yes | The service's listen port, 1 to 65535. |
 
@@ -240,7 +240,7 @@ resources:
   storefront:
     type: route
     domain: example.com
-    hostnames: [www.example.com, shop.example.com]
+    hostnames: [example.com, www.example.com]
     service: web
     port: 8080
 ```
