@@ -98,7 +98,7 @@ The target project's identity is supplied separately from this file.
 ## Domains and routes
 
 A `type: domain` resource names a domain the account should hold, and a
-`type: route` resource serves a service's HTTP at hostnames under a domain.
+`type: route` resource serves a service's HTTP at a domain and names under it.
 [Domains and routes](/resources/domain) describes purchase, holding and
 lifecycle.
 
@@ -109,7 +109,7 @@ shop:
 storefront:
   type: route
   domain: example.com
-  hostnames: [www.example.com]
+  hostnames: [example.com, www.example.com]
   service: web
   port: 8080
 ```
@@ -121,7 +121,7 @@ storefront:
 | `route` field | Required | Meaning |
 |---|---|---|
 | `domain` | Yes | The domain whose hostnames the route serves. |
-| `hostnames` | Yes | Array of 1 to 10 distinct hostnames under `domain`, other than `domain` itself; a wildcard is rejected. |
+| `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each `domain` or a name under it, such as `example.com` and `app.example.com`; a wildcard is rejected. |
 | `service` | Yes | A service name of the project: the name of a deployment declaration in any of its packages. |
 | `port` | Yes | Integer port, 1 to 65535: the service's listen port. |
 

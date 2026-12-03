@@ -63,8 +63,8 @@ auto-renew is on. Which names are for sale, and at what price, is read
 before buying, and a held domain carries the DNS records the account sets on
 it, for email and for proving the domain to other services.
 
-A project's **route** serves one of its services' HTTP at hostnames under a
-domain the account holds, such as `www.example.com` under `example.com`. One
+A project's **route** serves one of its services' HTTP at a domain the
+account holds and names under it, such as `example.com` and `www.example.com`. One
 route holds each hostname, and Uniac sets up each held hostname at its HTTP
 edge with a certificate. A route is an exposure of its own, beside the
 service's public endpoints.
