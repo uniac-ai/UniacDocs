@@ -27,10 +27,9 @@ WHOIS privacy, asks for no registrant eligibility or other registry fields,
 needs no nameserver check before registration, takes ASCII names, and costs
 at most $100 a year, first year and renewal, card fee included. The set is
 read from the registrar each day, with a standard name's one-year price and
-yearly renewal price under each. A top-level domain the registrar starts
-selling is sold within a day; one that stops meeting these terms is no
-longer sold to new purchases, and a domain already held under it stays held
-and renews.
+yearly renewal price under each, so the sold set follows these terms
+within a day. A domain held under a top-level domain that leaves the set
+stays held and renews.
 
 A top-level domain is named without its dot, in ASCII; an internationalized
 one by its punycode, such as `xn--q9jyb4c`. It may have more than one
@@ -138,8 +137,8 @@ deleted once it expires, and a `registration_failed` domain stays until its
 charge is refunded.
 
 The name can then be requested again, a new purchase that waits for a
-person again. Deploying a composition that still declares the domain
-requests it, so a domain meant to stay gone leaves the composition too.
+person again. Deploying a composition that declares the domain requests
+it, so a domain meant to stay gone leaves the composition too.
 
 ### DNS records
 
@@ -201,9 +200,11 @@ after each change to a route and to the account's domains, so a route
 created while its domain's purchase waits holds its hostnames once the
 domain is active.
 
-Uniac sets up each held hostname at its HTTP edge, its DNS record and
-certificate included. Once it is set up, the hostname reaches the service's
-port at `https://<hostname>` while the project has the service.
+Uniac sets up each held hostname at its HTTP edge, with a certificate
+covering it. A held domain's DNS records point the domain and every name
+under it at the edge, so the account sets no record for a hostname. Once it is
+set up, the hostname reaches the service's port at `https://<hostname>`
+while the project has the service.
 
 | Hostname phase | Meaning |
 |---|---|
