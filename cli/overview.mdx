@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.39.
+This reference describes release 0.3.40.
 
 ## Invocation
 
@@ -181,8 +181,8 @@ prebuilt images using local Docker credentials or builds from the current
 working tree. Both target `linux/amd64`. The build context's `.dockerignore`
 filters its input. Builds run on every deployment and use Docker's layer
 cache. The resulting
-image is pushed to the project registry and registered with the service
-description. Sources remain relative to their defining package. Within one
+image is pushed to the project registry and registered by its digest with the
+service description. Sources remain relative to their defining package. Within one
 run, services sharing a source and target platform share image work;
 different packages' `build: .` sources remain distinct.
 
@@ -195,9 +195,10 @@ endpoint, environment variable and volume limits that the
 [storage](/resources/volume) pages state, and the platform applies those
 pages' constraints when the deployment is submitted.
 
-All service images are checked before the first push. Each run submits a new
-[deployment version](/resources/service#runtime-and-deployment-versions) of
-every declared service, in reference order: a service whose environment
+All service images are checked before the first push. Each run submits every
+declared service, which the platform compares with the service's newest
+[deployment version](/resources/service#runtime-and-deployment-versions).
+Services are submitted in reference order: a service whose environment
 [references](/resources/service#resolution) another declared service is
 registered after that service's deployment has settled, so the reference
 resolves to the version the same run declared. Services with no reference

@@ -106,8 +106,9 @@ match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the builtin reference.
 A service accepts at most 64 declared variables, with names up to 128
 characters and values up to 4096 characters.
 
-Declared values are stored with the deployment, and the dashboard shows the
-serving deployment's values. Changing a value deploys a new version.
+Declared values are stored with the deployment as written, and the dashboard
+shows the serving deployment's values. Changing a declared value deploys a new
+version.
 
 ### References
 
@@ -138,11 +139,14 @@ Remote references use services with a serving deployment. For those services,
 a custom-variable reference requires that variable in the service's resolved
 environment.
 
-A reference resolves when the declaring service's deployment is created,
+A reference resolves when the declaring service's version is created,
 against the services serving at that moment, and the resolved values stay with
-that deployment. A service picks up a new or changed value from another
-service on its own next deployment. A variable whose referenced service starts
-serving later is omitted with a warning and filled in by that next deployment.
+that version. A deployment compares a service's declared values as written,
+so a reference whose value changes elsewhere leaves the declaration unchanged:
+the service picks up a new or changed value from another service with its own
+next new version, which a change to its own declaration makes. A variable whose
+referenced service is not yet serving is omitted with a warning and filled in
+by that new version.
 
 ## Size
 
@@ -153,10 +157,11 @@ container's processes together: past it, a process is OOM-killed. Each
 replica's memory is reserved on the node that runs it, so a replica is
 placed only on a node with that much memory unreserved.
 
-The size belongs to a deployment version: a deployment whose declaration
-omits a value keeps the serving version's, and a new service gets 1 vCPU
-and 512 MiB. A version deployed before sizing runs with 1 vCPU and 256 MiB;
-a deployment that omits memory moves it to 512 MiB.
+The size belongs to a deployment version: a deployment that declares another
+size makes a new version, one whose declaration omits a value keeps the
+service's current value, and a new service gets 1 vCPU and 512 MiB. A version
+deployed before sizing runs with 1 vCPU and 256 MiB; a new version that omits
+memory moves it to 512 MiB.
 
 A replica that no node has room for waits with its instance `starting`, and
 its deployment stays in progress until a node has room. Deleting the service
@@ -190,12 +195,12 @@ A deployment declaration's optional `replicas` is an integer. Omitted or
 `null`, the service keeps its current count on deployment.
 
 A deployment declaration's `public_ports` is an optional list of mappings,
-each with `port` and `type`. Its presence has three meanings on deployment:
+each with `port` and `type`. It states the service's whole public exposure on
+deployment:
 
 | Value | Result |
 |---|---|
-| Omitted or `null` | Keeps the service's existing public exposure. |
-| `[]` | Removes all public exposure. |
+| Omitted, `null` or `[]` | Removes all public exposure, including endpoints set in the dashboard. |
 | Nonempty list | Replaces public exposure with exactly this list. |
 
 The `web-code` and `cache-code` resources are definitions, and the `web` and
@@ -254,19 +259,29 @@ lifecycle and running containers. Redeploying a declaration updates its
 service, and a service keeps its execution type across versions; a deployment
 that changes the type is rejected.
 
-Each `uniac deploy` creates a new version of every declared service. The new
-version runs the declaration's `replicas` count. Without one, it keeps the
-requested count of the serving version, or of the newest `active` version
+Each `uniac deploy` compares every declared service's declaration, as
+written, with the service's newest version:
+
+| The declaration, against that version | Result |
+|---|---|
+| Unchanged | Nothing; no version is made. |
+| Unchanged, while its deployment is in progress | That deployment goes on. |
+| Unchanged, after its deployment failed | That deployment is tried again on the same version. |
+| Only `replicas` or `public_ports` changed, on an `active` version whose deployment succeeded | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
+| Any other change: the image, start command, environment, size or volume; or `replicas` or `public_ports` on any other version | A new version. |
+
+A new version runs the declaration's `replicas` count. Without one, it keeps
+the requested count of the serving version, or of the newest `active` version
 when none is serving, including zero; a service with neither starts with one
 replica. The new version replaces the running replicas; a singleton's previous
 replica stops first.
 
-A deployment succeeds once the platform has started the new version's
-containers and stopped and removed the previous versions' containers. It does
-not judge how the application runs: a container that exits after it starts
-does not fail the deployment, and its [instance](#instances) status shows the
-exit. A deployment whose container cannot be started fails. A deployment to
-zero replicas completes once the previous containers are removed.
+A deployment succeeds once the platform has started the containers it adds and
+stopped and removed those it replaces or drops. It does not judge how the
+application runs: a container that exits after it starts does not fail the
+deployment, and its [instance](#instances) status shows the exit. A deployment
+whose container cannot be started fails. A deployment to zero replicas
+completes once the containers are removed.
 
 ### Instances
 
@@ -423,7 +438,8 @@ recorded.
 A service's dashboard page shows its state, public endpoints, deployment
 activity and resource usage. It sets the replica count (0 to 4 for a stateless
 service, 0 or 1 for a singleton), which later deployments keep unless their
-declaration sets `replicas`. It also changes public endpoints and offers
+declaration sets `replicas`. It also changes public endpoints, which the next
+deployment replaces with its declaration's `public_ports`, and offers
 **Delete service**, confirmed by typing the service's name.
 
 The project's **Logs** page, beside its graph, shows a service's
