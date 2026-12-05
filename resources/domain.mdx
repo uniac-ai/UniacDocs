@@ -176,6 +176,7 @@ and a `value`, as Uniac's edge lists them:
 | `CNAME *.<name>` to the edge name | Reaches the edge from every name under the domain. |
 | `CNAME <name>` to the edge name, under a registrable domain | Reaches the edge from the name itself. |
 | `ANAME <name>` to the edge name, at a registrable domain's apex | Reaches the edge from the apex, where a `CNAME` cannot stand. An `ALIAS` or a flattened `CNAME` does the same. In its place, an `A` record for each of the edge's HTTP addresses, which the record lists as its alternatives, serves a DNS provider that can neither alias nor flatten the apex. |
+| `CNAME _acme-challenge.<hostname>` to `<label>.<challenge zone>`, for a route hostname two labels or more below the name | Lets Uniac issue that hostname's own certificate: the name's wildcard certificate covers one label below it. It is listed while a route of the account that holds the name holds the hostname. |
 
 The edge checks the outcomes, so a chain of `CNAME`s that ends at the same
 target serves as well. The record at the name serves a route hostname that
