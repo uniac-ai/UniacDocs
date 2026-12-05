@@ -11,7 +11,7 @@ it, and Mintlify's generated `skill.md` is Mintlify's own.
 - Product facts, examples, headings and links: the `.mdx` pages.
 - Website navigation, redirects and theme: `docs.json`. Its groups provide
   navigation independently of the pages' links.
-- The visual skin: `custom.css`, `logo/`, `favicon.png`.
+- The visual skin: `custom.css`, `logo.svg` (the navbar logo and favicon).
 
 The overview (`index.mdx`) and the resource pages own the platform model,
 capabilities, lifecycle effects and limits. The composition and CLI pages own
