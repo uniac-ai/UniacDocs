@@ -81,11 +81,12 @@ same definition, each as its own service.
 |---|---|---|
 | `from` | Yes | Name of a `service` or `singleton` definition in this file. |
 | `replicas` | No | Running container count: an integer from 0 to 4 for a `service` definition, 0 or 1 for a `singleton`. Omitted or `null`, the service keeps its current count, and a new service runs one. |
-| `public_ports` | No | [Public endpoint declarations](/resources/service#public-endpoints). |
+| `public_ports` | No | [Public endpoint declarations](/resources/service#public-endpoints): the service's whole public exposure. Omitted, `null` or `[]`, the service has none. |
 
 The service's replicas are the containers running it;
 [deployment versions](/resources/service#runtime-and-deployment-versions)
-describes how each deployment applies the count. A definition and a
+describes how a deployment applies a changed count: in place on the running
+version, or with a new version. A definition and a
 deployment declaration in the same file have different names. Renaming a
 declaration names a different service, with its own hostname, reference
 target and volume names; the service deployed under the earlier name, and its
