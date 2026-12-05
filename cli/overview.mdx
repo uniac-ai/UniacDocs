@@ -145,7 +145,7 @@ from one declaration.
 `plan` performs [description validation](/composition/yaml#validation) offline
 and needs neither credentials nor Docker. It composes the complete graph and
 checks that its build paths exist; image builds and remote checks happen in
-`deploy`. Its text preview also lists the declared domains and routes, so a
+`deploy`. Its text preview lists the declared domains and routes with the deployments, so a
 purchase that `deploy` would request shows before anything is applied. `--full` expands the
 text preview; `--json` returns the generated description, as specified in
 [Output](/cli/output#plan-output).
@@ -354,7 +354,7 @@ approval again. `domain auto-renew <name> on|off` turns an active domain's
 in a terminal it names the domain's phase and asks for its typed name, and
 `--silent` and the absence of a terminal behave as for the
 [other deletes](#deleting-services-volumes-and-projects). A deployment that
-still declares a deleted domain requests it again.
+declares a deleted domain requests it again.
 
 `domain records <name>` prints a domain's
 [DNS records](/resources/domain#dns-records) in the order they were added,
