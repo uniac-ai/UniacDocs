@@ -1,12 +1,12 @@
 ---
 title: "Composition in YAML"
-description: "uniac.yaml declares an application's infrastructure in YAML: resources holds reusable service definitions, the deployment declarations that instantiate them, and domains and routes, and a workspace combines package directories."
+description: "uniac.yaml declares an application's infrastructure in YAML: resources holds reusable service definitions, the deployment declarations that instantiate them, and routes, and a workspace combines package directories."
 ---
 
 
 `uniac.yaml` declares an application's infrastructure in YAML: `resources`
 holds reusable service definitions, the deployment declarations that
-instantiate them, and domains and routes, and a `workspace` combines package
+instantiate them, and routes, and a `workspace` combines package
 directories.
 
 ## File format
@@ -96,17 +96,14 @@ Deploying a project includes every deployment declaration in its root and
 included packages. Each resulting service has its own deployment versions.
 The target project's identity is supplied separately from this file.
 
-## Domains and routes
+## Routes
 
-A `type: domain` resource names a domain the account should hold, and a
-`type: route` resource serves a service's HTTP at a domain and names under it.
-[Domains and routes](/resources/domain) describes purchase, holding and
-lifecycle.
+A `type: route` resource serves a service's HTTP at a domain the account has
+and names under it. The domain belongs to the account, not to the
+composition: [Domains and routes](/resources/domain) describes how an
+account holds a domain, and a route's lifecycle.
 
 ```yaml
-shop:
-  type: domain
-  name: example.com
 storefront:
   type: route
   domain: example.com
@@ -115,25 +112,19 @@ storefront:
   port: 8080
 ```
 
-| `domain` field | Required | Meaning |
-|---|---|---|
-| `name` | Yes | The domain, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
-
 | `route` field | Required | Meaning |
 |---|---|---|
-| `domain` | Yes | The domain whose hostnames the route serves. |
+| `domain` | Yes | A domain the account has, whose hostnames the route serves, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each `domain` or a name under it, such as `example.com` and `app.example.com`; a wildcard is rejected. |
 | `service` | Yes | A service name of the project: the name of a deployment declaration in any of its packages. |
 | `port` | Yes | Integer port, 1 to 65535: the service's listen port. |
 
-A domain's resource name is a local label, and several packages can declare
-the same `name`. A route's resource name is its name in the project, so route
-names are unique across the project's packages, as service names are.
+A route's resource name is its name in the project, so route names are
+unique across the project's packages, as service names are.
 
-Deploying the project applies its domains and routes beside its services: it
-requests each declared domain the account does not have, which starts its
-purchase, and creates each declared route or updates it to the declaration.
-Removing a declaration deletes nothing.
+Deploying the project applies its routes beside its services: it creates
+each declared route or updates it to the declaration. Removing a declaration
+deletes nothing.
 
 ## Example composition
 
@@ -185,22 +176,22 @@ resolution between services in the same package.
 Local validation checks ownership, included manifests, each file's schema,
 resource names, deployment declarations, replica counts, endpoint ports,
 volume sizes and mount paths, environment variable counts and lengths,
-package-local `from` references, and the shape of each domain and route.
+package-local `from` references, and the shape of each route.
 Composition checks all service and route names,
 build-source paths on disk, composed volume names, reference visibility,
 referenced variables, and ungrounded value-reference cycles. Unknown or cross-package service
 references fail locally. At least one deployment is required to produce a
-deployable description. When a deployment applies domains and routes, the
-platform decides whether it sells a domain, whether the account holds a
-route's domain, and whether the project has a route's service.
+deployable description. When a deployment applies routes, the platform
+decides whether the account holds a route's domain, and whether the project
+has a route's service.
 
 ## Generated description
 
 The generated description is JSON with `kind: deployable` and a `services`
 array. Each entry contains a service name, normalized source declaration,
 environment templates, and runtime configuration, including a declared
-`replicas` count. The description and its digest cover services; domains
-and routes are applied beside them. The remote project binding lives in
+`replicas` count. The description and its digest cover services; routes
+are applied beside them. The remote project binding lives in
 `.uniac/deploy.json`, and environment values remain templates until
 deployment.
 Build paths are authored relative to the defining manifest's directory and

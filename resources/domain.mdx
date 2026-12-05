@@ -1,24 +1,24 @@
 ---
 title: "Domains and routes"
-description: "An account holds domains bought through Uniac, with the DNS records it sets on them. A project's routes serve one of its services' HTTP at a domain the account holds and names under it."
+description: "An account's domains are bought through Uniac or run by the account's own DNS provider. A project's routes serve one of its services' HTTP at a domain the account holds and names under it."
 ---
 
 
-An account holds domains bought through Uniac, with the DNS records it sets
-on them. A project's routes serve one of its services' HTTP at a domain the
-account holds and names under it, such as `example.com` and
-`www.example.com`.
+An account's domains are bought through Uniac, which runs their DNS, or run
+by the account's own DNS provider. A project's routes serve one of its
+services' HTTP at a domain the account holds and names under it, such as
+`example.com` and `www.example.com`.
 
 ## Domains
 
-A domain belongs to the account, not to a project, so several projects can
-declare the same domain. Uniac buys it from its registrar for one year and
-registers it with Uniac as the registrant and WHOIS privacy on. The account
-**holds** the domain once it is registered.
+A domain belongs to the account, not to a project, and is added to the
+account by buying a name or by adding a name its own DNS provider runs. Its
+source is set when it is added and stays.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | Yes | The domain: one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
+| `name` | Yes | The domain. A bought domain is one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A domain the account's own DNS runs is any name at or under a registrable domain by the public suffix list, such as `example.com` or `shop.example.com`, outside Uniac's own domains. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
+| `source` | No | `uniac`, the default: Uniac buys the name from its registrar for one year and registers it with Uniac as the registrant and WHOIS privacy on, and the account **holds** it once it is registered. `external`: the account's own DNS provider runs the name, and the account **holds** it while the name's DNS delegates to it ([A domain your own DNS runs](#a-domain-your-own-dns-runs)). |
 
 ### Top-level domains
 
@@ -66,7 +66,7 @@ refused until one frees.
 
 ### Purchase
 
-Requesting a domain the account does not have starts its purchase. The
+Buying a name the account does not have starts its purchase. The
 platform reads the name's availability and its one-year price at the
 registrar, and, under a top-level domain in a trademark claims period,
 whether a trademark is registered for it. The price is the registrar's price
@@ -106,13 +106,12 @@ or off, and opens the Approvals page for a purchase awaiting approval.
 
 A **retry** starts a new purchase of a domain whose purchase failed
 (`unavailable`, `declined`, `payment_failed` or `registration_failed`),
-which waits for a person's approval again. Deploying a composition that
-declares the domain leaves a failed purchase as it stands.
+which waits for a person's approval again.
 
 ### Renewal
 
-A domain renews each year while its auto-renew is on, as it is from its
-request. From 30 days before its expiry, the renewal is charged at the
+A bought domain renews each year while its auto-renew is on, as it is from
+its purchase. From 30 days before its expiry, the renewal is charged at the
 renewal price held since 60 days before the expiry; a charge that is not
 paid is tried again a day later, until the expiry. Once the charge is paid,
 the registration is extended by one year. A renewal under way is
@@ -122,28 +121,13 @@ paid.
 Only an active domain's auto-renew changes. With auto-renew off, no renewal
 is charged, and the domain expires at the end of its registration; a renewal
 whose charge was already issued completes. Turning auto-renew off is how the
-account lets a domain go.
-
-### Deleting a domain
-
-A domain is deleted while the account holds nothing for it and no money is
-owed or in flight: `unavailable`, `declined`, `payment_failed` or
-`expired`. The deletion removes it from every read, with its DNS records;
-routes that name it stay, with their hostnames `refused` (`domain_not_held`),
-and its invoices and decided approvals stay as history. In other phases the
-deletion is refused with the reason: a purchase awaiting approval is
-declined first, an active domain is let go by turning auto-renew off and
-deleted once it expires, and a `registration_failed` domain stays until its
-charge is refunded.
-
-The name can then be requested again, a new purchase that waits for a
-person again. Deploying a composition that declares the domain requests
-it, so a domain meant to stay gone leaves the composition too.
+account lets a bought domain go.
 
 ### DNS records
 
-A held domain carries the DNS records the account sets on it, for email and
-for proving the domain to other services. Each record has an id.
+A bought domain carries the DNS records the account sets on it, for email
+and for proving the domain to other services. Each record has an id. A
+domain the account's own DNS runs has its records at that provider.
 
 | Field | Meaning |
 |---|---|
@@ -167,15 +151,94 @@ of 300 seconds, and a domain has at most 20 records.
 A record is changed by removing it and adding the new one. Removing a record
 takes it out of every read at once, and its entry at the registrar after.
 
+### A domain your own DNS runs
+
+Adding a name the account's own DNS provider runs creates an `external`
+domain, `verifying`, with the records to publish at that provider. Its name
+is any name at or under a registrable domain, and nothing is bought. An
+account has at most 10 external domains. Adding a name is refused
+when the account already has it (`exists`), when it is, or is under, a
+domain any account bought through Uniac (`held_through_uniac`), when it is a
+public suffix such as `co.uk` or a name under Uniac's own domains
+(`invalid`), and when 8 accounts already claim it (`too_many_claims`).
+
+| Phase | Meaning |
+|---|---|
+| `verifying` | The name's DNS does not delegate to this domain. With `delegated_elsewhere`, another account's domain holds the name. |
+| `active` | The name's DNS delegates to this domain, and the account holds the name. |
+
+Each external domain lists its records to publish, each a `type`, a `name`
+and a `value`, as Uniac's edge lists them:
+
+| Record | Purpose |
+|---|---|
+| `CNAME _acme-challenge.<name>` to `<label>.<challenge zone>` | Proves which account runs the name's DNS, and lets Uniac issue the certificate for the name and `*.<name>`. The label is random, made when the domain is added, and is this domain's own. |
+| `CNAME *.<name>` to the edge name | Reaches the edge from every name under the domain. |
+| `CNAME <name>` to the edge name, under a registrable domain | Reaches the edge from the name itself. |
+| `ANAME <name>` to the edge name, at a registrable domain's apex | Reaches the edge from the apex, where a `CNAME` cannot stand. An `ALIAS` or a flattened `CNAME` does the same. In its place, an `A` record for each of the edge's HTTP addresses, which the record lists as its alternatives, serves a DNS provider that can neither alias nor flatten the apex. |
+
+The edge checks the outcomes, so a chain of `CNAME`s that ends at the same
+target serves as well. The record at the name serves a route hostname that
+is the name itself.
+
+### Which account holds a name
+
+Whoever runs a name's DNS holds it. Uniac's edge reads
+`_acme-challenge.<name>` at a public resolver every five minutes and sees
+which domain's label it delegates to. That domain turns `active` once its
+label has been delegated for 10 minutes, so a DNS change that is still
+spreading leaves the holder as it is, and each other account's domain for
+the name reads `verifying` with `delegated_elsewhere`. Several accounts can
+claim one name: each claim has its own label, a claim that never proves
+holds nothing, and a name changes hands 10 minutes after its DNS delegates
+to another account's label, with no step by the account that held it.
+
+While no label is delegated, the account that holds the name keeps it. The
+name's certificate is Uniac's, so it keeps serving through a change of
+holder; it is renewed through whichever label is delegated at the time. A
+name whose delegation stays removed keeps its routes' hostnames until its
+certificate lapses.
+
+An external domain's `serving` reads `ready` once the edge's certificate for
+the name is issued and the edge serves it, and `pending` otherwise. It is
+present while the domain is `active`.
+
+### Names under names
+
+External domains nest across accounts: one account can hold `example.com`
+while another holds `shop.example.com`, each through its own DNS. A
+hostname is held by the active domain with the most specific name covering
+it, of any account. A name covers itself and every name under it, so
+`example.com` and `www.example.com` are the first account's, and
+`shop.example.com`, `www.shop.example.com` and `x.y.shop.example.com` the
+second's.
+
+### Deleting a domain
+
+An external domain is deleted in any phase. The account's claim ends at
+once, and its routes' hostnames pass to the next most specific active domain
+covering them, or read `refused` (`domain_not_held`).
+
+A bought domain is deleted while the account holds nothing for it and no
+money is owed or in flight: `unavailable`, `declined`, `payment_failed` or
+`expired`. The deletion removes it from every read, with its DNS records;
+routes that name it stay, with their hostnames `refused` (`domain_not_held`),
+and its invoices and decided approvals stay as history. In other phases the
+deletion is refused with the reason: a purchase awaiting approval is
+declined first, an active domain is let go by turning auto-renew off and
+deleted once it expires, and a `registration_failed` domain stays until its
+charge is refunded. The name can then be bought again, a new purchase that
+waits for a person again.
+
 ## Routes
 
 A route belongs to a project and serves the HTTP of one of its services, at
-a port, for a domain the account holds and names under it. Its name is a DNS
+a port, for a domain the account has and names under it. Its name is a DNS
 label, unique within the project.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `domain` | Yes | A domain the account holds, such as `example.com`. |
+| `domain` | Yes | A domain the account has, such as `example.com`. |
 | `hostnames` | Yes | 1 to 10 hostnames, each the domain or a name under it, named once, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
 | `port` | Yes | The service's listen port, 1 to 65535. |
@@ -191,27 +254,28 @@ and its service, not whether the application answers on the port.
 
 ### Hostnames
 
-A route **holds** a hostname when the account holds the route's domain and
-no earlier route holds the hostname. One route across the platform holds
-each hostname: the earliest created route that names it. When that route
-lets the hostname go, the next route that names it takes it. A route's other
-hostnames are served whatever happens to one of them. The holding is decided
-after each change to a route and to the account's domains, so a route
-created while its domain's purchase waits holds its hostnames once the
+A route **holds** a hostname when its account holds the domain that holds
+the hostname ([Names under names](#names-under-names)) and no earlier route
+holds it. One route across the platform holds each hostname: the earliest
+created route that names it. When that route lets the hostname go, the next
+route that names it takes it. A route's other hostnames are served whatever
+happens to one of them. The holding is decided after each change to a route
+and to the domains, so a route created while its domain's purchase waits, or
+while its external domain is `verifying`, holds its hostnames once the
 domain is active.
 
 Uniac sets up each held hostname at its HTTP edge, with a certificate
-covering it. A held domain's DNS records point the domain and every name
-under it at the edge, so the account sets no record for a hostname. Once it is
-set up, the hostname reaches the service's port at `https://<hostname>`
-while the project has the service.
+covering it. A bought domain's DNS records, which Uniac sets, point the
+domain and every name under it at the edge; an external domain's published
+records do the same. Once it is set up, the hostname reaches the service's
+port at `https://<hostname>` while the project has the service.
 
 | Hostname phase | Meaning |
 |---|---|
 | none | The platform has not yet decided whether the route holds the hostname. |
-| `pending` | The route holds it, and the edge has not yet confirmed that it serves the hostname with its certificate: while the hostname is being set up, and whenever the edge stops confirming it. |
-| `ready` | The hostname and its certificate are set up at the edge. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
-| `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), or another route holds the hostname (`in_use`). |
+| `pending` | The route holds it, and the edge has not yet confirmed that it serves the hostname with its certificate, or, on an external domain, that the hostname resolves to the edge: while the hostname is being set up, and whenever the edge stops confirming it. |
+| `ready` | The hostname and its certificate are set up at the edge, and, on an external domain, the hostname resolves at a public resolver, following `CNAME`s, only to the edge's IPv4 HTTP addresses. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
+| `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), another route holds the hostname (`in_use`), or a more specific domain another account holds covers it (`under_another_domain`). |
 
 ### Route lifecycle
 
@@ -223,9 +287,9 @@ account. Deleting the project deletes its routes.
 
 ## YAML composition example
 
-In [YAML composition](/composition/yaml#domains-and-routes), a domain and a
-route are resources beside the service definitions and deployment
-declarations.
+In [YAML composition](/composition/yaml#routes), a route is a resource beside
+the service definitions and deployment declarations, and names a domain the
+account has.
 
 ```yaml
 resources:
@@ -235,9 +299,6 @@ resources:
   web:
     type: deployment
     from: web-code
-  shop:
-    type: domain
-    name: example.com
   storefront:
     type: route
     domain: example.com
@@ -246,9 +307,8 @@ resources:
     port: 8080
 ```
 
-Deploying this composition requests `example.com` when the account does not
-have it, which starts its purchase, and creates the route `storefront`. Once
-a person approves the purchase and the domain is registered, the route holds
-both hostnames, and each reaches `web` on port 8080 at its `https://` address
-once its certificate is set up. `web` declares no public endpoint, so the
-route's hostnames are its public addresses.
+Deploying this composition creates the route `storefront`. Once the account
+holds `example.com`, the route holds both hostnames, and each reaches `web`
+on port 8080 at its `https://` address once its certificate is set up. `web`
+declares no public endpoint, so the route's hostnames are its public
+addresses.
