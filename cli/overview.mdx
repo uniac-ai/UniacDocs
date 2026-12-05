@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.40.
+This reference describes release 0.3.41.
 
 ## Invocation
 
@@ -21,7 +21,7 @@ usage.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment, domain and route in the owning project. |
+| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
 | `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
@@ -33,16 +33,18 @@ usage.
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
+| `uniac domain buy <name>` | Buy a name through Uniac. |
+| `uniac domain add <name>` | Add a name your own DNS provider runs, and print the records to publish there. |
 | `uniac domain search <label> [--all]` | List a label under every sold top-level domain, with its offer and prices. |
 | `uniac domain check <name>` | Check at the registrar whether a name can be bought now, and its prices. |
 | `uniac domain tlds` | List the sold top-level domains and a standard name's prices under each. |
 | `uniac domain list` | Print the account's domains and where each stands. |
 | `uniac domain retry <name>` | Start a new purchase of a domain whose purchase failed. |
 | `uniac domain auto-renew <name> on\|off` | Turn an active domain's yearly renewal on or off. |
-| `uniac domain delete <name> [--silent]` | Delete a domain the account holds nothing for. |
-| `uniac domain records <name>` | Print a domain's DNS records. |
-| `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a domain. |
-| `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a domain. |
+| `uniac domain delete <name> [--silent]` | Delete a domain. |
+| `uniac domain records <name>` | Print a bought domain's DNS records. |
+| `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a bought domain. |
+| `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
@@ -142,13 +144,15 @@ project's root and included packages, so they always cover the whole project.
 Planning requires at least one deployment declaration, and each service comes
 from one declaration.
 
-`plan` performs [description validation](/composition/yaml#validation) offline
-and needs neither credentials nor Docker. It composes the complete graph and
-checks that its build paths exist; image builds and remote checks happen in
-`deploy`. Its text preview lists the declared domains and routes with the deployments, so a
-purchase that `deploy` would request shows before anything is applied. `--full` expands the
-text preview; `--json` returns the generated description, as specified in
-[Output](/cli/output#plan-output).
+`plan` performs [description validation](/composition/yaml#validation)
+locally and needs no Docker. It composes the complete graph and checks that
+its build paths exist; image builds happen in `deploy`. Its text preview
+lists the declared routes with the deployments. For a project with routes,
+it reads the account's domains, with the platform and credentials of
+`project create`, and names each domain a route names that the account does
+not have; when it cannot read them, it says so and prints the rest. `--full`
+expands the text preview; `--json` returns the generated description, as
+specified in [Output](/cli/output#plan-output).
 
 `deploy` repeats this planning before authentication or remote activity.
 Single-service and multi-service projects use the same deployment path.
@@ -161,19 +165,17 @@ and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
 names in the account-level project listing. A saved binding is optional
 because deployment can select an existing project interactively.
 
-A project that declares [domains or routes](/resources/domain) has them
+A project that declares [routes](/resources/domain#routes) has them
 applied after the project check and before image work. Deployment first
-checks that the platform serves them, domains on the account and routes on
-the project, and exits `deploy_failed` before applying anything when it does
-not. It then requests each declared domain the account does not have, which
-starts its purchase, and leaves every other declared domain as it stands,
-including one whose purchase failed, which `domain retry` starts again. Each
-declared route is created when the project does not have it, updated when
-its configuration differs, and otherwise left alone. Removing a declaration
-deletes nothing. A refusal stops the deployment before image work, and the
-domains and routes applied before it stay. Deployment waits on neither a
-purchase nor a hostname: after the release, it reads each declared domain
-and route again and reports where each stands, as
+checks that the platform serves routes on the project, and exits
+`deploy_failed` before applying anything when it does not. Each declared
+route is created when the project does not have it, updated when its
+configuration differs, and otherwise left alone, and a route whose domain
+the account does not have names that domain with the commands that add it.
+Removing a declaration deletes nothing. A refusal stops the deployment
+before image work, and the routes applied before it stay. Deployment waits
+on no hostname: after the release, it reads each declared route again and
+reports where each stands, as
 [Output](/cli/output#domains-routes-and-approvals) shows.
 
 For [service sources](/resources/service#required-and-optional-configuration), deployment pulls
@@ -341,25 +343,34 @@ name is `unconfirmed`, `taken` or `not known`; `domain check <name>` reads
 that one name's offer at the registrar, `available` or `unavailable` with
 its reason, at the name's own one-year price and today's renewal price.
 `domain tlds` prints the [sold top-level domains](/resources/domain#top-level-domains)
-in name order, each with a standard name's prices. None of these buys a
-name: a deployment that declares the domain requests it.
+in name order, each with a standard name's prices.
+
+`domain buy <name>` starts the [purchase](/resources/domain#purchase) of a
+name, reads it again for up to 10 seconds until its price is read, and
+prints its block: the price, and that a person approves the purchase from
+the bell in the dashboard. `domain add <name>` adds a name the account's own
+DNS runs as an [external domain](/resources/domain#a-domain-your-own-dns-runs),
+reads it again for up to 10 seconds until Uniac's edge lists its records,
+and prints its block with each record to publish at the DNS provider.
 
 `domain list` prints the account's [domains](/resources/domain#domains) in
 name order: where each purchase or holding stands, its price or expiry, when
-it was registered, and the next step. `domain retry <name>` starts a new
+it was registered, and the next step; an external domain's block lists its
+records to publish. `domain retry <name>` starts a new
 purchase of a domain whose purchase failed, which waits for a person's
 approval again. `domain auto-renew <name> on|off` turns an active domain's
 [renewal](/resources/domain#renewal) on or off. `domain delete <name>`
-[deletes a domain](/resources/domain#deleting-a-domain) and its DNS records;
-in a terminal it names the domain's phase and asks for its typed name, and
-`--silent` and the absence of a terminal behave as for the
-[other deletes](#deleting-services-volumes-and-projects). A deployment that
-declares a deleted domain requests it again.
+[deletes a domain](/resources/domain#deleting-a-domain): an external one in
+any phase, and a bought one with its DNS records. In a terminal it names
+the domain's phase and asks for its typed name, and `--silent` and the
+absence of a terminal behave as for the
+[other deletes](#deleting-services-volumes-and-projects).
 
-`domain records <name>` prints a domain's
+`domain records <name>` prints a bought domain's
 [DNS records](/resources/domain#dns-records) in the order they were added,
-each with its id. `domain record-add <name> <type> <host> <value>` adds a
-record; `<type>` is `MX`, `TXT` or `CNAME` in any case, and `--priority`
+each with its id; for an external domain, whose records are at its DNS
+provider, it says so and exits `deploy_failed`. `domain record-add <name> <type>
+<host> <value>` adds a record to a bought domain; `<type>` is `MX`, `TXT` or `CNAME` in any case, and `--priority`
 gives an `MX` record's priority. `domain record-remove <name> <id>` removes
 the record with that id from the domain; in a terminal it names the record
 and asks for the domain's typed name, and `--silent` and the absence of a

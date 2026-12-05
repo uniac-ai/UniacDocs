@@ -37,16 +37,18 @@ shows shared image work under `Building` and named services under
 a declared replica count and a declared size, grouped by package for a
 workspace. `--full`
 adds environment values, the start command, and the source definition's
-name. `Domains` and `Routes` follow when the project declares any, read from
-the files alone:
+name. `Routes` follows when the project declares any, then, once each, the
+domains its routes name that the account does not have:
 
 ```text
-Domains
-  example.com  the deploy requests its purchase if the account does not hold it; a person approves it in the dashboard
-
 Routes
   storefront  www.example.com, shop.example.com  → web:8080
+  the account has no domain example.com: run `uniac domain buy example.com` to buy it, or `uniac domain add example.com` if your own DNS provider runs it
 ```
+
+When the account's domains cannot be read, one line takes their place:
+`The account's domains were not read, so a domain a route names that the
+account has none of is not named: <reason>`.
 
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
@@ -61,11 +63,11 @@ description and what its digest identifies.
 ## Deployment record
 
 The root line names the local project. Its children report `plan`,
-`link`, `domains and routes` when the project declares any, `build`,
+`link`, `routes` when the project declares any, `build`,
 `push <service>`, `submit <service>`, and `observe <service>` for a service
 whose submission returned a task to follow.
 They include the digest of the generated description, project slug, the
-number of domains and routes applied, image count, pushed image digest,
+number of routes applied, image count, pushed image digest,
 submission outcome and observed status when available. Displayed
 digests are shortened, and image references and digests appear in the record
 section.
@@ -160,9 +162,9 @@ Platform warnings are passed through, including unresolved
 
 ## Domains, routes and approvals
 
-`deploy` adds a `domain` block for each domain the project declares and a
-`route` block for each route, after the volume blocks, as it read them again
-after the release; a failed read keeps what applying them established.
+`deploy` adds a `route` block for each route the project declares, after
+the volume blocks, as it read them again after the release; a failed read
+keeps what applying them established. `domain buy`, `domain add`,
 `domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
 `domain check` prints an `offer` block, `domain records` and
 `domain record-add` print `record` blocks, `route list` prints `route`
@@ -170,10 +172,16 @@ blocks after a `project` row, and `approval list` prints `approval` blocks.
 A `platform` row comes first when the platform differs from production.
 
 ```text
-domain    example.com
-  change  purchase requested
-  state   awaiting approval to buy it for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on
-  next    approve or decline it from the bell in the dashboard
+domain   example.com
+  state  awaiting approval to buy it for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on
+  next   approve or decline it from the bell in the dashboard
+
+domain     example.org
+  state    verifying: publish the records below at your DNS provider
+  next     publish the records below; Uniac checks them
+  publish  CNAME _acme-challenge.example.org k7m2p4q6r3s5t2v4w6x3y5z2a4b6c3d5.uniac.net
+  publish  CNAME *.example.org edge.uniac.ai
+  publish  ANAME example.org edge.uniac.ai, or instead A example.org 203.0.113.10 and A example.org 203.0.113.11
 
 domain        shop.dev
   state       active until 2027-12-01T09:00:41Z; renews each year at the registrar's renewal price, $11.63 today
@@ -181,7 +189,7 @@ domain        shop.dev
 
 offer    example.net
   state  available for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today
-  next   declare it in uniac.yaml and deploy; a person approves the purchase from the bell in the dashboard
+  next   run `uniac domain buy example.net`; a person approves the purchase from the bell in the dashboard
 
 record    rec_7d2
   domain  shop.dev
@@ -193,6 +201,7 @@ route       storefront
   domain    example.com
   service   web, port 8080
   hostname  www.example.com: refused, the account does not hold example.com, or it is not active
+  next      the account has no domain example.com: run `uniac domain buy example.com` to buy it, or `uniac domain add example.com` if your own DNS provider runs it
 
 approval   apr_3k9
   action   purchase
@@ -205,18 +214,19 @@ approval   apr_3k9
 | Row | Representation |
 |---|---|
 | `domain` | The domain's name, or in a route or record block the domain it is on. |
-| `change` | What this `deploy` did: `purchase requested` for a domain it requested, `created` or `updated` for a route. Absent when it left the object as it stood, and outside `deploy`. |
-| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: the one-year price and today's renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year at the registrar's renewal price, <price> today` or `; auto-renew is off, so it expires then`; the reason of a failure, such as `unavailable: a trademark is registered for the name, and Uniac does not register a name under a trademark notice`. In an offer block, `available for <price> for one year; it renews each year at the registrar's renewal price, <price> today`, or `unavailable:` with the reason. In a record block, `pending: being written at the registrar`, `ready`, or `refused: the account does not hold <domain>, or it is not active; it is written once the domain is active`. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
+| `change` | What this `deploy` did to a route: `created` or `updated`. Absent when it left the route as it stood, and outside `deploy`. |
+| `state` | In a domain block, its [phase](/resources/domain#purchase) as a sentence: `requested: reading its price at the registrar`; the one-year price and today's renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year at the registrar's renewal price, <price> today` or `; auto-renew is off, so it expires then`; the reason of a failure, such as `unavailable: a trademark is registered for the name, and Uniac does not register a name under a trademark notice`. For an [external domain](/resources/domain#a-domain-your-own-dns-runs), `verifying: publish the records below at your DNS provider`; `verifying: the name's DNS delegates to another account, which holds it; publish the records below at your DNS provider to hold it here`; `verifying: Uniac's edge is listing the records to publish` before the edge lists them; or `active: keep the records below published at your DNS provider`. In an offer block, `available for <price> for one year; it renews each year at the registrar's renewal price, <price> today`, or `unavailable:` with the reason. In a record block, `pending: being written at the registrar`, `ready`, or `refused: the account does not hold <domain>, or it is not active; it is written once the domain is active`. In an approval block, `pending since <time>`, `approved at <time>` or `declined at <time>`. |
 | `registered` | When the registry registered the domain. Absent until the domain is held. |
 | `renewal` | A renewal under way: `charging the renewal`, `payment failed: <reason>; charged again at <time>`, or `paid: extending the registration`. |
 | `serving` | Whether Uniac's HTTP edge serves the domain: `serving at the edge`, or `being set up at the edge`. Absent until the domain is held. |
-| `next` | What a person can do: `approve or decline it from the bell in the dashboard`; run `uniac domain retry <name>`, after the card is fixed or added for a failed payment; for a name unavailable for a premium price or a trademark, `` choose another name: remove <name> from uniac.yaml, then run `uniac domain delete <name>` ``; or, for an available offer, declare the name and deploy. |
+| `publish` | For an external domain, one row per record to publish at its DNS provider, in the edge's order, after `next`, a route hostname's own `_acme-challenge` record included once a route holds a hostname two labels or more below the domain: `<type> <name> <value>`, followed by `, or instead <type> <name> <value> and <type> <name> <value>` for the `A` records that may stand in place of an apex's `ANAME`. |
+| `next` | What a person can do: `a person approves the purchase from the bell in the dashboard once its price is read` while `requested`; `approve or decline it from the bell in the dashboard`; run `uniac domain retry <name>`, after the card is fixed or added for a failed payment; for a name unavailable for a premium price or a trademark, `` choose another name, and run `uniac domain delete <name>` to remove this one ``; for a `verifying` external domain, `publish the records below; Uniac checks them`, or `` run `uniac domain list` in a moment to see the records to publish `` before the edge lists them; for an available offer, `` run `uniac domain buy <name>` ``; in a route block whose domain the account does not have, `` the account has no domain <domain>: run `uniac domain buy <domain>` to buy it, or `uniac domain add <domain>` if your own DNS provider runs it ``. |
 | `offer` | The name checked. |
 | `record` | The record's id, which `domain record-remove` takes. |
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, or `waiting for the platform to decide whether this route holds it`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 
@@ -268,7 +278,7 @@ The platform finishes removing its services, endpoints and volumes on its own; t
 A successful `route delete` prints one line:
 
 ```text
-Deleted route <name> from project <project>. Its hostnames are no longer served: <hostname>, <hostname>.
+Deleted route <name> from project <project>. Its hostnames stop being served: <hostname>, <hostname>.
 ```
 
 A successful `domain delete` prints the first line below, with the phase the
@@ -276,7 +286,7 @@ domain was in, and a successful `domain record-remove` the second, with the reco
 as its `sets` row reads:
 
 ```text
-Deleted domain <name>, which was <phase>. A deploy whose uniac.yaml still declares it requests it again.
+Deleted domain <name>, which was <phase>.
 Removed <record> from <domain>; the registrar's entry is removed after.
 ```
 
