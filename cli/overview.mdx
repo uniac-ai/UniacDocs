@@ -35,7 +35,7 @@ usage.
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
 | `uniac domain buy <name>` | Buy a name through Uniac. |
 | `uniac domain add <name>` | Add a name your own DNS provider runs, and print the records to publish there. |
-| `uniac domain search <label> [--all]` | List a label under every sold top-level domain, with its offer and prices. |
+| `uniac domain search <label> [--page <token>]` | List the names a label can be bought under now, a batch of top-level domains at a time, with their prices. |
 | `uniac domain check <name>` | Check at the registrar whether a name can be bought now, and its prices. |
 | `uniac domain tlds` | List the sold top-level domains and a standard name's prices under each. |
 | `uniac domain list` | Print the account's domains and where each stands. |
@@ -333,15 +333,14 @@ is, with its own caps of 4 open terminals per account and 2 per instance.
 
 ## Domains, routes and approvals
 
-`domain search <label>` reads the label's
-[offers](/resources/domain#offers) under every sold top-level domain and
-prints them one line per name with its offer and prices, then a count by
-offer. Without `--all` it prints 50 names: those under `com`, `net`, `org`,
-`dev`, `app`, `io`, `co` and `xyz` first, where sold, then the rest in name
-order; with `--all`, every name in name order. A listed
-name is `unconfirmed`, `taken` or `not known`; `domain check <name>` reads
-that one name's offer at the registrar, `available` or `unavailable` with
-its reason, at the name's own one-year price and today's renewal price.
+`domain search <label>` reads a batch of the label's
+[offers](/resources/domain#offers), 50 sold top-level domains at a time,
+and prints the names that can be bought now, one line per name with its
+prices, then a count. While more top-level domains remain, its last line is
+the command for the next batch, `uniac domain search <label> --page
+<token>`. `domain check <name>` reads one name's offer at the registrar,
+`available` or `unavailable` with its reason, at the name's own one-year
+price and today's renewal price.
 `domain tlds` prints the [sold top-level domains](/resources/domain#top-level-domains)
 in name order, each with a standard name's prices.
 
