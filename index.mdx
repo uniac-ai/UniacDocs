@@ -55,19 +55,24 @@ an endpoint for the API, while the database can remain private.
 
 ## Domains and routes
 
-An account can hold domains, which Uniac buys from its registrar and
-registers for one year, with Uniac as the registrant. A purchase waits for a
-person to approve its price in the dashboard, and the account's card is
-charged before the domain is registered. A domain renews each year while its
-auto-renew is on. Which names are for sale, and at what price, is read
-before buying, and a held domain carries the DNS records the account sets on
-it, for email and for proving the domain to other services.
+An account's domains are bought through Uniac or run by the account's own
+DNS provider. Uniac buys a name from its registrar and registers it for one
+year, with Uniac as the registrant: a purchase waits for a person to approve
+its price in the dashboard, and the account's card is charged before the
+domain is registered. A bought domain renews each year while its auto-renew
+is on, and carries the DNS records the account sets on it, for email and for
+proving the domain to other services. Which names are for sale, and at what
+price, is read before buying. A name the account's own DNS runs, such as
+`example.com` or `shop.example.com`, is held by the account its DNS
+delegates to: the account publishes the records Uniac lists at its DNS
+provider.
 
 A project's **route** serves one of its services' HTTP at a domain the
 account holds and names under it, such as `example.com` and `www.example.com`. One
 route holds each hostname, and Uniac sets up each held hostname at its HTTP
-edge with a certificate. A route is an exposure of its own, beside the
-service's public endpoints.
+edge with a certificate. The most specific domain covering a hostname
+decides which account's routes hold it. A route is an exposure of its own,
+beside the service's public endpoints.
 
 ## Project lifetime
 
@@ -100,9 +105,9 @@ several declarations can instantiate the same definition. Deploying the
 project creates or updates the service of every deployment declaration in its
 packages. Each service runs the replicas its execution type allows.
 
-Beside its deployments, a composition declares domains and the project's routes. Deploying
-the project requests each declared domain the account does not have, which
-starts its purchase, and creates or updates each declared route.
+Beside its deployments, a composition declares the project's routes, each
+naming a domain the account has. Deploying the project creates or updates
+each declared route.
 
 A package is a directory containing a description. Each package keeps its
 own resource and reference scope: workspace inclusion combines the packages'
