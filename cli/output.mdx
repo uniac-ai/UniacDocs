@@ -245,19 +245,17 @@ top-level domain with no padding after a line's last cell, after a
 empty for a name without prices.
 
 ```text
-name      offer        first year  renews
-acme.com  taken
-acme.dev  not known    $11.63      $11.63
-acme.app  unconfirmed  $11.63      $11.63
+name      first year  renews
+acme.net  $12.99      $14.99
+acme.dev  $14.72      $14.72
 
-3 names: 1 unconfirmed, 1 taken, 1 not known.
-Confirm a name before buying it: `uniac domain check <name>` asks the registrar now.
+2 in this batch can be bought now; `uniac domain buy <name>` buys one.
+Next batch: `uniac domain search acme --page <token>`
 ```
 
-The `offer` column is `unconfirmed`, `taken` or `not known`. Without
-`--all`, `search` prints 50 names, those under the common top-level domains
-first, and adds `<n> more not shown; --all prints every name in name order.`
-to the count line; the count covers every name. `domain tlds` prints the columns `tld`,
+`search` lists only the names that can be bought now; a batch with none
+prints `No name in this batch can be bought now.` The `Next batch:` line
+appears while more top-level domains remain. `domain tlds` prints the columns `tld`,
 `first year` and `renews`, then `<n> top-level domains are sold. A name is
 one label under one of them.`
 

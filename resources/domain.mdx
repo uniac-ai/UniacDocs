@@ -39,28 +39,27 @@ standard price, and Uniac does not sell it.
 
 ### Offers
 
-An offer says whether a name can be bought now, and at what price. It is
-computed on each read. Reading one name's offer checks it at the registrar
-then; reading a label's offers lists the label under every sold top-level
-domain, in name order, answered from the registries' zones, which each
-registry refreshes twice a day.
+An offer says whether a name can be bought now, and at what price, from a
+live check at the registrar on each read. Reading one name's offer checks
+that name. Reading a label's offers checks the label under 50 sold
+top-level domains at a time, `com`, `net`, `org`, `dev`, `app`, `io`, `co`
+and `xyz` first where sold, then the rest in name order, and lists only the
+names that can be bought now; each batch names the next, until every sold
+top-level domain is checked.
 
 | Offer phase | Meaning |
 |---|---|
-| `available` | One name's live check found it for sale at a standard price, with the name's own one-year and renewal prices. |
-| `unconfirmed` | Listed: the name is absent from its registry's zone, so it is probably for sale at the top-level domain's standard price. Its own offer confirms it. |
-| `unavailable` | The name cannot be bought, and it has no prices: it is registered, or a Uniac account holds or is buying it (`taken`); the registry sells it at a premium price (`premium`); or a trademark is registered for it (`trademark_claim`). |
-| none | Listed, and not known: the registrar has no zone data for the top-level domain. It carries the standard price, and its own offer checks it. |
+| `available` | The name is for sale now at a standard price, with the name's own one-year and renewal prices. A label's list holds only these. |
+| `unavailable` | The name cannot be bought, and it has no prices: it is registered, or a Uniac account holds or is buying it (`taken`); the registry sells it at a premium price (`premium`); or a trademark is registered for it (`trademark_claim`). One name's offer says which. |
 
-A name the account itself holds or is buying reads `taken`. A zone answer is
-shared across accounts for an hour and a live answer for five minutes. A
-purchase reads the name itself when it is requested and again when it is
-approved.
+A name the account itself holds or is buying reads `taken`. A live answer is
+shared across accounts for five minutes. A purchase reads the name itself
+when it is requested and again when it is approved.
 
-Reads are counted in registrar lookups. One name's offer costs one, or two
-under a top-level domain in a trademark claims period, and a label's list
-costs one for every 500 sold top-level domains. An answer shared from an
-earlier read, by any account, costs none. An account has 100 lookups an
+Reads are counted in registrar lookups. One name's offer costs one, and so
+does each batch of a label's offers; a name that can be bought under a
+top-level domain in a trademark claims period costs one more. An answer
+shared from an earlier read, by any account, costs none. An account has 100 lookups an
 hour; a read beyond them, or beyond the platform's own hourly lookups, is
 refused until one frees.
 
