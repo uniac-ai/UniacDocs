@@ -183,8 +183,9 @@ prebuilt images using local Docker credentials or builds from the current
 working tree. Both target `linux/amd64`. The build context's `.dockerignore`
 filters its input. Builds run on every deployment and use Docker's layer
 cache. The resulting
-image is pushed to the project registry and registered by its digest with the
-service description. Sources remain relative to their defining package. Within one
+image is pushed to the project's repository at the platform's image registry,
+`registry.uniac.ai/<project slug>:<service>` on the default platform, and
+registered by its digest with the service description. Sources remain relative to their defining package. Within one
 run, services sharing a source and target platform share image work;
 different packages' `build: .` sources remain distinct.
 
