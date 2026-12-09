@@ -35,8 +35,8 @@ Data that must outlive a replica is written to a
 | Container source | Exactly one | An OCI image reference or a Dockerfile build source. The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
 | Environment variables | No | [Environment values and references](#environment-and-references). |
 | Start command | No | Replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime; the image is unchanged. |
-| vCPUs | No | 1 or 2 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
-| Memory | No | 512 to 4096 MiB per container. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
+| vCPUs | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
+| Memory | No | 512 to 16384 MiB per container. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | Volume | No | [Durable storage](/resources/volume) for a singleton service. |
 | Replica count | No | 0 to 4 for a stateless service, 0 or 1 for a singleton; a new service runs one. [Deployment versions](#runtime-and-deployment-versions) apply it. |
 | Public exposure | No | [Public endpoints](#public-endpoints) declared with the service's deployment. |
