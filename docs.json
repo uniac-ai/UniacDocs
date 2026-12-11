@@ -28,7 +28,7 @@
     "default": "light",
     "strict": false
   },
-  "favicon": "/favicon.png",
+  "favicon": "/logo.svg",
   "navigation": {
     "groups": [
       {
@@ -82,10 +82,7 @@
     { "source": "/concepts/manifest", "destination": "/composition/yaml" },
     { "source": "/cli/exit-codes", "destination": "/cli/output" }
   ],
-  "logo": {
-    "light": "/logo/light.png",
-    "dark": "/logo/dark.png"
-  },
+  "logo": "/logo.svg",
   "navbar": {
     "links": [
       {
