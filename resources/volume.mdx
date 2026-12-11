@@ -14,7 +14,7 @@ A singleton service can declare one volume. The declaration requires:
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | Yes | Local volume name matching `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`. |
-| `size_gb` | Yes | Size in GiB: a number from 1 to 4096 after truncation toward zero. A larger size on a later deployment grows the volume, as [Lifecycle](#lifecycle) describes. |
+| `size_gb` | Yes | Minimum size in GiB: a number from 1 to 4096 after truncation toward zero. A later deployment that declares more grows the volume, and one that declares less changes nothing, as [Lifecycle](#lifecycle) describes. |
 | `mount_path` | Yes | Absolute path other than `/`, with no `.` or `..` segments, repeated slashes, or trailing slash, outside `/proc`, `/sys` and `/dev`, and other than `/etc/resolv.conf`. |
 
 The resulting project-scoped name is `<service>.<name>`, up to 127
@@ -59,21 +59,30 @@ volume name reuses its data, including when its mount path changes. A
 deployment that removes the volume declaration unbinds it; deleting the
 service also unbinds its volume and preserves its data.
 
-A deployment that declares a larger `size_gb` for an existing volume makes a
-new version of its service and grows the volume while the service runs. The
-deployment requests the size and completes without waiting for it; the
-volume's storage then grows, and the running container sees the added space
-within seconds, without a restart. Until the storage has grown, the growth is
-pending: the volume's requested size is larger than its size. A pending growth
-is retried until it is made. A new version that declares the volume's current
-size or less withdraws it; a deployment that leaves the service unchanged
-leaves it pending. Storage is charged at the volume's size, the grown size
-from the minute the volume shows it.
+A declared `size_gb` is a minimum: a deployment raises a volume's requested
+size and never lowers it. The requested size is the volume's size except
+while a growth is pending. A deployment that declares a `size_gb` larger than
+an existing volume's requested size makes a new version of its service and
+grows the volume while the service runs. The deployment requests the size and
+completes without waiting for it; the volume's storage then grows, and the
+running container sees the added space within seconds, without a restart.
+Until the storage has grown, the growth is pending: the volume's requested
+size is larger than its size. A pending growth is retried until it is made.
+Storage is charged at the volume's size, the grown size from the minute the
+volume shows it.
 
-A volume never shrinks: a deployment that declares a `size_gb` smaller than
-the volume's is accepted and leaves the volume at its size. A volume whose
-storage is still being created takes the size of the latest deployment that
-declares it.
+A deployment that declares a `size_gb` at or below the volume's requested
+size is accepted and changes nothing: the volume keeps its size, a pending
+growth stays pending, and a declaration that differs from the service's
+newest version only in that size is
+[unchanged](/resources/service#runtime-and-deployment-versions). A volume
+never shrinks. A volume whose storage is still being created takes the
+largest size declared for it.
+
+In the dashboard, a volume's window requests a size without a deployment.
+**Grow** takes a size at or above the volume's size. **Withdraw**, offered
+while a growth is pending, requests the volume's own size, which withdraws
+the growth.
 
 A fresh volume contains `lost+found`.
 
