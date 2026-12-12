@@ -478,11 +478,12 @@ describes only part of the cause:
 - Missing build directories or Dockerfiles produce 5 during planning;
   Dockerfile or daemon failures during image work produce 6.
 - Platform/project API HTTP 401 produces 3; HTTP 403 during project checks,
-  registration or observation produces 8. Docker registry credential
-  rejection remains a push failure (7).
+  registration or observation produces 8. The image registry's answers
+  during an image upload, including a rejected credential and HTTP 5xx,
+  remain a push failure (7).
 - After a successful first task read, later task-read failures fail the
   command using these classifications.
-- Project checks, status reads and deployment push/request operations
+- Project checks, status reads and deployment requests
   classify transport errors and HTTP 502, 503, 504, 521, 522, 523 and 530 as
   unreachable (9). Other refused API reads, including HTTP 500, produce 8.
 
