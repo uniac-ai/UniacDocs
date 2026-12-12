@@ -28,6 +28,23 @@ affect stderr only, and progress display applies to `deploy`.
 deployment opens the picker. Other commands write results to stdout and
 errors to stderr. A failure to render a status report can also write stderr.
 
+## Deprecated CLI version
+
+When the platform a command acts on has deprecated the running version of the
+CLI, the command writes one line to stderr after its own output:
+
+```text
+This version of the Uniac CLI (<version>) is deprecated. Update it with npm install -g @uniac/cli to get <minimum> or later.
+```
+
+`<version>` is the running version and `<minimum>` the lowest version the
+platform supports; when the platform names no minimum, the line ends at
+`npm install -g @uniac/cli.` Every command that contacts a platform can write
+it, and `uniac version` writes it under its version line; `exec` does not,
+since its output is the remote command's own. The line is a warning: the
+command runs as it would without it, with the same stdout and exit code,
+whether it succeeds or fails.
+
 ## Plan output
 
 The text preview names the local project and root directory, its optional
