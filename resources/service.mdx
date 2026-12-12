@@ -92,6 +92,13 @@ Public exposure is optional. Each requested endpoint specifies:
 
 Each service can have one `http` and one `tcp` endpoint, on ports 1–65535.
 
+### Outbound connections
+
+An application opens connections to public internet addresses on any port
+except TCP 25, which carries mail from one mail server to another: a new
+connection to port 25 is refused with a reset. Mail goes out through a mail
+provider, whose submission ports (465 and 587) and HTTPS APIs are reachable.
+
 ## Environment and references
 
 Environment variables provide runtime configuration to a service's containers.
