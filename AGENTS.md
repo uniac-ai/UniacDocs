@@ -12,6 +12,10 @@ it, and Mintlify's generated `skill.md` is Mintlify's own.
 - Website navigation, redirects and theme: `docs.json`. Its groups provide
   navigation independently of the pages' links.
 - The visual skin: `custom.css`, `logo/`, `favicon.png`.
+- The site name search engines show: `name` in `docs.json`, which Mintlify
+  writes into the site's `WebSite` structured data, and the `structuredData`
+  in `index.mdx`, which adds `alternateName` to that node by sharing its
+  `@id`; its `name` and `url` repeat `docs.json`'s `name` and the site's address.
 
 The overview (`index.mdx`) and the resource pages own the platform model,
 capabilities, lifecycle effects and limits. The composition and CLI pages own
