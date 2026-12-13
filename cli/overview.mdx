@@ -46,6 +46,7 @@ usage.
 | `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a bought domain. |
 | `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
+| `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
@@ -116,7 +117,7 @@ operations. Each operation captures its destination when it starts, so a
 concurrent relink applies to later operations. Relinking changes where later
 commands deploy; remote services stay where they are.
 
-`deploy`, `status`, `logs`, `exec`, `route list`, `route delete` and the
+`deploy`, `status`, `logs`, `exec`, `route list`, `route purge`, `route delete` and the
 [service and volume deletes](#deleting-services-volumes-and-projects)
 select their destination as follows:
 
@@ -379,7 +380,11 @@ any directory and use the platform and credentials of `project create`.
 
 `route list` prints the linked project's [routes](/resources/domain#routes)
 in name order: each route's domain, service and port, and each hostname's
-[phase](/resources/domain#hostnames). `route delete <name>` deletes a route
+[phase](/resources/domain#hostnames) and, for a hostname the route holds,
+its [purge](/resources/domain#purge). `route purge <name>` purges what the
+edge's cache holds of each hostname the route holds and prints the route,
+each such hostname's purge `pending`; it returns at once, and `route list`
+shows when each reads `done`. `route delete <name>` deletes a route
 at once: its hostnames stop being served. In a terminal it names the
 hostnames that stop being served and asks for the route's typed name;
 `--silent` and the absence of a terminal behave as for the
