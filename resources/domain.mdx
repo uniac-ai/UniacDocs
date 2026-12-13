@@ -335,8 +335,10 @@ A route's purge empties what Uniac's edge cache holds of each hostname the
 route holds. Whoever may change the route purges it, with
 `uniac route purge <name>` or from the dashboard, and the purge answers at
 once. A hostname that comes to lead to another service, or to none, is
-purged as well. Purges asked for before one reaches the edge are carried
-together.
+purged as well, and so is each hostname of a route whose service gets a new
+version, once the version it replaces has stopped, unless the route sets
+`purge_on_deploy: false`. Purges asked for before one reaches the edge are
+carried together.
 
 | Hostname purge | Meaning |
 |---|---|
