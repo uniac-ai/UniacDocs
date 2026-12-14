@@ -280,6 +280,55 @@ port at `https://<hostname>` while the project has the service.
 | `ready` | The hostname and its certificate are set up at the edge, and, on an external domain, the hostname resolves at a public resolver, following `CNAME`s, only to the edge's IPv4 HTTP addresses. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), another route holds the hostname (`in_use`), or a more specific domain another account holds covers it (`under_another_domain`). |
 
+### Caching
+
+Uniac's edge cache stands in front of the hostnames routes hold. A `GET` or
+`HEAD` request without `Range` or `Upgrade` is answered from a copy when the
+cache holds one. When it holds none, the request reaches the service as a
+`GET`, asking for `gzip` encoding when the visitor accepts it and for none
+when it does not, and the cache keeps the response when its headers give it
+a lifetime. Every other
+request reaches the service as sent, as do requests to a service's
+[public endpoints](/resources/service#public-endpoints).
+
+A copy belongs to one hostname and one path with its query. Each request
+header a response names in `Vary`, other than `Accept-Encoding`, makes one
+copy per value, and a `gzip` copy reaches a visitor that does not accept
+`gzip` decompressed. A response to a `GET` or `HEAD` carries `x-cache: HIT`
+when a copy answered it and `x-cache: MISS` when the service did, with
+`Age`.
+
+| Response header | Effect on the copy |
+|---|---|
+| `CDN-Cache-Control` | Where present, it alone sets the lifetime: its `max-age`, less the response's `Age`, and its `stale-while-revalidate`. `no-store`, `no-cache` or `private` in it keeps the response out of the cache. |
+| `Cache-Control` | Without `CDN-Cache-Control`, `s-maxage`, else `max-age`, sets the lifetime, with its `stale-while-revalidate`. `no-store`, `no-cache` or `private` keeps the response out. `public` or `s-maxage` marks the response as shared. |
+| `Expires` | A future date sets the lifetime when no `max-age` or `s-maxage` does. |
+| `Vary` | `Vary: *` keeps the response out. |
+| `Set-Cookie` | Keeps the response out. |
+| `Content-Type` | `text/event-stream` keeps the response out. |
+| `Content-Length` | Over 100 MiB keeps the response out. |
+
+A response that gives no lifetime is not kept, so a service whose responses
+carry none of these headers is served as without the cache. A request with
+`Authorization` or `Cookie` is answered from a copy, and its response kept,
+only when that response is shared: `public` or `s-maxage` in
+`Cache-Control`, or any `CDN-Cache-Control`. For its
+`stale-while-revalidate` seconds after its lifetime, a copy still answers
+while the cache fetches a fresh one.
+
+```http
+Cache-Control: max-age=60
+CDN-Cache-Control: max-age=3600, stale-while-revalidate=60
+```
+
+The edge keeps this response for an hour and answers from it for a minute
+more while it fetches a fresh one; a browser keeps it for a minute.
+
+A copy leaves the cache when its lifetime and `stale-while-revalidate` end,
+when the cache needs its room, the least recently used first, when the route
+is [purged](#purge), and after a new version of the route's service has
+replaced the old one.
+
 ### Purge
 
 A route's purge empties what Uniac's edge cache holds of each hostname the
