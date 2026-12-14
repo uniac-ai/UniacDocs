@@ -13,9 +13,9 @@ if its read fails, an error block. `service delete`, `volume delete` and
 confirmation question on stderr. `logs` prints instance output on stdout, and
 its notices and error blocks on stderr. `exec` prints its command's stdout
 on stdout and its stderr on stderr, and its own notices and error blocks on
-stderr. `usage`, the `domain` commands, `route list` and `approval list`
-print their report on stdout and an error block on stderr; `route delete`
-prints as the other deletes do. These reports are text;
+stderr. `usage`, the `domain` commands, `route list`, `route purge` and
+`approval list` print their report on stdout and an error block on stderr;
+`route delete` prints as the other deletes do. These reports are text;
 `plan --json` is the JSON output. Help and
 argument-parsing errors go to stderr and leave stdout empty.
 
@@ -167,8 +167,9 @@ the volume blocks, as it read them again after the release; a failed read
 keeps what applying them established. `domain buy`, `domain add`,
 `domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
 `domain check` prints an `offer` block, `domain records` and
-`domain record-add` print `record` blocks, `route list` prints `route`
-blocks after a `project` row, and `approval list` prints `approval` blocks.
+`domain record-add` print `record` blocks, `route list` and `route purge`
+print `route` blocks after a `project` row, and `approval list` prints
+`approval` blocks.
 A `platform` row comes first when the platform differs from production.
 
 ```text
@@ -226,7 +227,7 @@ approval   apr_3k9
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 

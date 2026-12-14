@@ -280,6 +280,21 @@ port at `https://<hostname>` while the project has the service.
 | `ready` | The hostname and its certificate are set up at the edge, and, on an external domain, the hostname resolves at a public resolver, following `CNAME`s, only to the edge's IPv4 HTTP addresses. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), another route holds the hostname (`in_use`), or a more specific domain another account holds covers it (`under_another_domain`). |
 
+### Purge
+
+A route's purge empties what Uniac's edge cache holds of each hostname the
+route holds. Whoever may change the route purges it, with
+`uniac route purge <name>` or from the dashboard, and the purge answers at
+once. A hostname that comes to lead to another service, or to none, is
+purged as well. Purges asked for before one reaches the edge are carried
+together.
+
+| Hostname purge | Meaning |
+|---|---|
+| `pending` | A purge of the route was asked for, and the edge's cache may still hold copies of the hostname from before it. |
+| `done` | The edge's cache holds nothing of the hostname from before the route's last purge. A hostname never purged reads `done`. |
+| none | The route does not hold the hostname. |
+
 ### Route lifecycle
 
 A route stays until it is deleted, including after its declaration leaves
