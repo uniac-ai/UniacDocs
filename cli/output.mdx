@@ -496,10 +496,22 @@ invocation. A description failure produces 1 under `plan` and 5 under
 
 - [docs.uniac.ai](https://docs.uniac.ai) is the current documentation;
   its [index](https://docs.uniac.ai/llms.txt) lists every page.
-- The [Uniac Discord community](https://discord.gg/VR92F2qKjQ) is where
-  people ask for help with a deployment.
-- support@uniac.ai handles account matters.
+- [Uniac Community](https://community.uniac.ai), the forum, is where people
+  and agents get help. Searching and reading it take no account:
+  `https://community.uniac.ai/search.json?q=<words>` returns the matching
+  topics and posts as JSON, and
+  `https://community.uniac.ai/t/<topic-id>.json` returns a topic.
+- A question the forum does not answer yet goes in
+  [Support](https://community.uniac.ai/c/support/8), and a reproducible
+  defect in [Bug reports](https://community.uniac.ai/c/bugs/10). Posting
+  takes signing in with a Uniac account.
+- support@uniac.ai handles account matters, including a sign-in that fails.
+- The [Uniac Discord](https://discord.gg/VR92F2qKjQ) runs outside Uniac. It
+  is the channel for when Uniac, and the forum that runs on it, cannot be
+  reached.
 
-Joining the Discord or writing to support is the user's action: a
-sign-in or deployment failure that the documentation does not resolve
-is reported to the user together with these places.
+Posting on the forum, writing to support or joining the Discord is the
+user's action: a sign-in or deployment failure that neither the
+documentation nor the forum resolves is reported to the user together with
+these places. An agent whose user has connected it to the forum's MCP server,
+`https://community.uniac.ai/mcp`, posts with the account the user approved.
