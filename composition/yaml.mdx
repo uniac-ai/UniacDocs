@@ -118,6 +118,7 @@ storefront:
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each `domain` or a name under it, such as `example.com` and `app.example.com`; a wildcard is rejected. |
 | `service` | Yes | A service name of the project: the name of a deployment declaration in any of its packages. |
 | `port` | Yes | Integer port, 1 to 65535: the service's listen port. |
+| `purge_on_deploy` | No | Boolean, `true` when absent: whether the edge's cache drops what it holds of the hostnames once a new version of the service replaces the old one. A route that sets it `false` is still [purged](/resources/domain#purge) on request and when it comes to serve another service. |
 
 A route's resource name is its name in the project, so route names are
 unique across the project's packages, as service names are.
