@@ -15,6 +15,7 @@ The document is a mapping with these top-level fields:
 
 | Field | Required | Meaning |
 |---|---|---|
+| `version` | No | The version of this format, an integer: `1`. See [File version](#file-version). |
 | `resources` | Unless `workspace` is present | Mapping of resource names to typed definitions; may be empty in a workspace document. |
 | `workspace` | No | Workspace metadata and included package directories. |
 | `runtime` | No | Composition format: `yaml`, the default. |
@@ -28,6 +29,22 @@ are not service names. A route's name is its name in the project, under the
 same DNS label rule. Every resource requires `type`; unknown fields are
 rejected at every level.
 
+## File version
+
+`version` states which version of this format a file is written in. A file
+without it is version 1, and each file of a workspace states its own.
+
+| Version | CLI release that reads it | How a file gets to it |
+|---|---|---|
+| 1 | 0.3.46 or later | Add `version: 1` at the top level. The rest of the file stays as it is, and so does what it deploys. |
+
+A file that states its version needs that release wherever it is deployed
+from, CI included: an earlier one rejects the field as unknown, with
+`field version not found`.
+
+The version changes only with a change that breaks existing files. An optional
+field added to the format leaves it as it is.
+
 ## Workspaces and packages
 
 A workspace owns its containing directory and subtree. Its root resources
@@ -36,6 +53,7 @@ A directory containing `uniac.yaml` is a **package**; the root's resources
 have their own package scope.
 
 ```yaml
+version: 1
 workspace:
   name: payments
   description: Payments API and background processing
@@ -134,6 +152,7 @@ It assumes `api/Dockerfile` builds an application listening on port 8080 that
 uses `CACHE_URL` to connect to Redis.
 
 ```yaml
+version: 1
 runtime: yaml
 resources:
   api_definition:
@@ -174,8 +193,8 @@ resolution between services in the same package.
 
 ## Validation
 
-Local validation checks ownership, included manifests, each file's schema,
-resource names, deployment declarations, replica counts, endpoint ports,
+Local validation checks ownership, included manifests, each file's version
+and schema, resource names, deployment declarations, replica counts, endpoint ports,
 volume sizes and mount paths, environment variable counts and lengths,
 package-local `from` references, and the shape of each route.
 Composition checks all service and route names,

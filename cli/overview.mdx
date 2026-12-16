@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.45.
+This reference describes release 0.3.46.
 
 ## Invocation
 
@@ -57,7 +57,7 @@ usage.
 
 ## Local initialization
 
-`init` runs offline and writes a prebuilt-image service definition named
+`init` runs offline and writes `version: 1` and a prebuilt-image service definition named
 `<name>-definition` and a private deployment declaration `<name>` that
 instantiates it; `public_ports` on the declaration adds an endpoint. It prompts
 for the service name, previews the file and asks for confirmation;
@@ -154,6 +154,14 @@ it reads the account's domains, with the platform and credentials of
 not have; when it cannot read them, it says so and prints the rest. `--full`
 expands the text preview; `--json` returns the generated description, as
 specified in [Output](/cli/output#plan-output).
+
+The CLI reads [version 1](/composition/yaml#file-version) of `uniac.yaml`, and
+checks each file's version before the rest of the file. A file of another
+version is a description failure whose message names the file, its version and
+the version the CLI reads; for a file newer than the CLI, it also names the
+command that updates the CLI, `npm install -g @uniac/cli`. A file without
+`version` is read as version 1, and `plan` and `deploy` name every such file of
+the project in one line on stderr.
 
 `deploy` repeats this planning before authentication or remote activity.
 Single-service and multi-service projects use the same deployment path.
