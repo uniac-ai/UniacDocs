@@ -115,6 +115,15 @@ Declared values are stored with the deployment as written, and the dashboard
 shows the serving deployment's values. Changing a declared value deploys a new
 version.
 
+A service's variables can also be changed outside its declaration, with
+`uniac env set` and `uniac env unset` or in the dashboard. The change makes a
+new version from the service's newest one and keeps its image, start command,
+size, replica count, public endpoints and volume. The next `uniac deploy`
+[compares](#runtime-and-deployment-versions) the declaration with that
+version: when the variables differ, another new version has exactly the
+declared ones, and when the declaration holds the same change, the service
+stays as it is.
+
 ### References
 
 A reference's scope names a service, independently of its definition
