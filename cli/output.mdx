@@ -499,6 +499,10 @@ describes only part of the cause:
   registration or observation produces 8. The image registry's answers
   during an image upload, including a rejected credential and HTTP 5xx,
   remain a push failure (7).
+- An upload by a CLI release earlier than 0.3.43 is a push failure (7) whose
+  message carries a 404 from the project's address, such as
+  `…/v2/web/blobs/uploads/: 404 Not Found`. Its report says `retryable`, and
+  the upload succeeds once `npm install -g @uniac/cli` has updated the CLI.
 - After a successful first task read, later task-read failures fail the
   command using these classifications.
 - Project checks, status reads and deployment requests
