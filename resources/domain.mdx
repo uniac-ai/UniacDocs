@@ -17,7 +17,7 @@ source is set when it is added and stays.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | Yes | The domain. A bought domain is one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A domain the account's own DNS runs is any name at or under a registrable domain by the public suffix list, such as `example.com` or `shop.example.com`, outside Uniac's own domains. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
+| `name` | Yes | The domain. A bought domain is one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A domain the account's own DNS runs is any name at or under a registrable domain by the public suffix list, such as `example.com` or `shop.example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
 | `source` | No | `uniac`, the default: Uniac buys the name from its registrar for one year and registers it with Uniac as the registrant and WHOIS privacy on, and the account **holds** it once it is registered. `external`: the account's own DNS provider runs the name, and the account **holds** it while the name's DNS delegates to it ([A domain your own DNS runs](#a-domain-your-own-dns-runs)). |
 
 ### Top-level domains
@@ -158,8 +158,8 @@ is any name at or under a registrable domain, and nothing is bought. An
 account has at most 10 external domains. Adding a name is refused
 when the account already has it (`exists`), when it is, or is under, a
 domain any account bought through Uniac (`held_through_uniac`), when it is a
-public suffix such as `co.uk` or a name under Uniac's own domains
-(`invalid`), and when 8 accounts already claim it (`too_many_claims`).
+public suffix such as `co.uk` (`invalid`), and when 8 accounts already claim
+it (`too_many_claims`).
 
 | Phase | Meaning |
 |---|---|
@@ -187,14 +187,18 @@ is the name itself.
 ### Which account holds a name
 
 Whoever runs a name's DNS holds it. Uniac's edge reads
-`_acme-challenge.<name>` at a public resolver every five minutes and sees
-which domain's label it delegates to. That domain turns `active` once its
-label has been delegated for 10 minutes, so a DNS change that is still
-spreading leaves the holder as it is, and each other account's domain for
-the name reads `verifying` with `delegated_elsewhere`. Several accounts can
-claim one name: each claim has its own label, a claim that never proves
-holds nothing, and a name changes hands 10 minutes after its DNS delegates
-to another account's label, with no step by the account that held it.
+`_acme-challenge.<name>` at a public resolver, every 30 seconds until the
+name's certificate is issued and every five minutes after, and sees which
+domain's label it delegates to. That domain turns `active` once every read
+has found its label for 10 minutes. A read that misses the label, as while a
+resolver still answers from before the record was published, starts the 10
+minutes again from the next read that finds it, so a DNS change that is still
+spreading leaves the holder as it is. Each other account's domain for the
+name reads `verifying` with `delegated_elsewhere`. Several accounts can claim
+one name: each claim has its own label, a claim that never proves holds
+nothing, and a name changes hands by the same 10 minutes once its DNS
+delegates to another account's label, with no step by the account that held
+it.
 
 While no label is delegated, the account that holds the name keeps it. The
 name's certificate is Uniac's, so it keeps serving through a change of
