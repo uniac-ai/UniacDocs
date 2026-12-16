@@ -13,7 +13,9 @@ if its read fails, an error block. `service delete`, `volume delete` and
 confirmation question on stderr. `logs` prints instance output on stdout, and
 its notices and error blocks on stderr. `exec` prints its command's stdout
 on stdout and its stderr on stderr, and its own notices and error blocks on
-stderr. `usage`, the `domain` commands, `route list`, `route purge` and
+stderr. `env` prints variables on stdout, and its notices and error blocks on
+stderr; `env set` and `env unset` print their outcome or an error block on
+stdout. `usage`, the `domain` commands, `route list`, `route purge` and
 `approval list` print their report on stdout and an error block on stderr;
 `route delete` prints as the other deletes do. These reports are text;
 `plan --json` is the JSON output. Help and
@@ -454,6 +456,34 @@ uniac exec: the command is over 512 bytes, the most a terminal takes
 
 A refused terminal prints the error block, as a refused exec does.
 
+## Env output
+
+`env <service>` prints the variables as declared:
+
+```text
+CACHE_URL=${{cache.URL}}
+MODE=production
+```
+
+A value that holds line breaks prints with them. A service without variables
+prints `Service <name> has no variables.` on stderr and exits 0.
+
+A successful `env set` or `env unset` prints the new version and the one it
+was made from, a `Warning:` line for each platform warning, such as a
+reference [left out](/resources/service#resolution), and two lines on the
+change's effect:
+
+```text
+Deployed version 8 of web, made from version 7.
+Changing a variable starts a new version of the service, which restarts its instances.
+The next `uniac deploy` sets the variables `uniac.yaml` declares, replacing changes made here.
+```
+
+The first line reads `Started a new version of <service>, made from version
+<m>.` when the platform accepted the change but its state could not be read. A
+change that leaves the variables as they are prints `Service <service> already
+has these variables; no version was started.` and exits 0.
+
 ## Errors and exit codes
 
 A `status` error block contains `error <code>`, a human-readable `message`
@@ -461,22 +491,22 @@ and `retryable yes` when reported. Deployment puts the code on the root line
 and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
-The following exit codes apply to `deploy`, `status`, `logs`,
+The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 `service delete`, `volume delete`, `project delete`, `usage`, and the
 `domain`, `route` and `approval` commands:
 
 | Exit | Code | Condition |
 |---|---|---|
 | 0 | — | The command succeeded. |
-| 2 | `usage` | Invalid invocation, including `logs -f` with `--previous`, a `--month` not written `YYYY-MM`, a `domain auto-renew` value other than `on` or `off`, a `--phase` other than `pending`, `approved` or `declined`, a delete without `--silent` and without a terminal, or a typed name that does not match; nothing is deployed or deleted and no code is printed on stdout. |
+| 2 | `usage` | Invalid invocation, including `logs -f` with `--previous`, an `env set` argument that is not `NAME=value`, a variable name that breaks its [rule](/resources/service#environment-and-references), a `--month` not written `YYYY-MM`, a `domain auto-renew` value other than `on` or `off`, a `--phase` other than `pending`, `approved` or `declined`, a delete without `--silent` and without a terminal, or a typed name that does not match; nothing is deployed or deleted and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, or platform/project API HTTP 401. |
 | 4 | `not_linked` | Missing binding after credential selection, project absent or mismatched with the binding, `UNIAC_PROJECT_URL` naming no project on the account, binding/platform conflict, or deployment's picker found no projects. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, including an upload whose image digest cannot be read. |
-| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses and an `--instance` that matches no instance or several), a delete the platform refuses (including a missing service, volume, route, project, domain or record, a volume a service is bound to, a domain the account holds or is buying, and a record that is not on the named domain), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change, offer read, record addition or route write. |
+| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses, an `--instance` that matches no instance or several, and an `env` of a missing service), an `env` change the platform refuses (including one made from a version that is no longer the service's newest), a delete the platform refuses (including a missing service, volume, route, project, domain or record, a volume a service is bound to, a domain the account holds or is buying, and a record that is not on the named domain), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change, offer read, record addition or route write. |
 | 9 | `unreachable` | A platform request was classified as unreachable, or an instance's logs stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. Nothing had failed by then; `uniac status` or the dashboard shows how it ends. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
+| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. Nothing had failed by then; `uniac status` or the dashboard shows how it ends. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure. |
 
 `exec` prints these codes in its error blocks and exits with the codes in
