@@ -157,11 +157,12 @@ specified in [Output](/cli/output#plan-output).
 
 The CLI reads [version 1](/composition/yaml#file-version) of `uniac.yaml`, and
 checks each file's version before the rest of the file. A file of another
-version is a description failure whose message names the file, its version and
-the version the CLI reads; for a file newer than the CLI, it also names the
-command that updates the CLI, `npm install -g @uniac/cli`. A file without
-`version` is read as version 1, and `plan` and `deploy` name every such file of
-the project in one line on stderr.
+version is a description failure whose message names the file and its version
+and says what to change. For a file newer than the CLI, it gives the command
+that updates the CLI, `npm install -g @uniac/cli`, and the file stays as it is.
+A file without `version` is read as version 1, and `plan` and `deploy` write
+one line on stderr that names every such file of the project and the line to
+add to it.
 
 `deploy` repeats this planning before authentication or remote activity.
 Single-service and multi-service projects use the same deployment path.
