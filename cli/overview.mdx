@@ -9,7 +9,7 @@ Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.41.
+This reference describes release 0.3.45.
 
 ## Invocation
 
@@ -46,6 +46,7 @@ usage.
 | `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a bought domain. |
 | `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
+| `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
@@ -116,7 +117,7 @@ operations. Each operation captures its destination when it starts, so a
 concurrent relink applies to later operations. Relinking changes where later
 commands deploy; remote services stay where they are.
 
-`deploy`, `status`, `logs`, `exec`, `route list`, `route delete` and the
+`deploy`, `status`, `logs`, `exec`, `route list`, `route purge`, `route delete` and the
 [service and volume deletes](#deleting-services-volumes-and-projects)
 select their destination as follows:
 
@@ -183,8 +184,9 @@ prebuilt images using local Docker credentials or builds from the current
 working tree. Both target `linux/amd64`. The build context's `.dockerignore`
 filters its input. Builds run on every deployment and use Docker's layer
 cache. The resulting
-image is pushed to the project registry and registered by its digest with the
-service description. Sources remain relative to their defining package. Within one
+image is pushed to the project's repository at the platform's image registry,
+`registry.uniac.ai/<project slug>:<service>` on the default platform, and
+registered by its digest with the service description. Sources remain relative to their defining package. Within one
 run, services sharing a source and target platform share image work;
 different packages' `build: .` sources remain distinct.
 
@@ -378,7 +380,12 @@ any directory and use the platform and credentials of `project create`.
 
 `route list` prints the linked project's [routes](/resources/domain#routes)
 in name order: each route's domain, service and port, and each hostname's
-[phase](/resources/domain#hostnames). `route delete <name>` deletes a route
+[phase](/resources/domain#hostnames), with `; purge pending` while a
+[purge](/resources/domain#purge) of it is pending. `route purge <name>`
+purges what the edge's cache holds of each hostname the route holds and
+prints the route; it returns at once. Each such hostname reads
+`purge pending` until the cache holds nothing of it from before the purge,
+which `route list` shows. `route delete <name>` deletes a route
 at once: its hostnames stop being served. In a terminal it names the
 hostnames that stop being served and asks for the route's typed name;
 `--silent` and the absence of a terminal behave as for the

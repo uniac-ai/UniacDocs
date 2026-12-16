@@ -13,9 +13,9 @@ if its read fails, an error block. `service delete`, `volume delete` and
 confirmation question on stderr. `logs` prints instance output on stdout, and
 its notices and error blocks on stderr. `exec` prints its command's stdout
 on stdout and its stderr on stderr, and its own notices and error blocks on
-stderr. `usage`, the `domain` commands, `route list` and `approval list`
-print their report on stdout and an error block on stderr; `route delete`
-prints as the other deletes do. These reports are text;
+stderr. `usage`, the `domain` commands, `route list`, `route purge` and
+`approval list` print their report on stdout and an error block on stderr;
+`route delete` prints as the other deletes do. These reports are text;
 `plan --json` is the JSON output. Help and
 argument-parsing errors go to stderr and leave stdout empty.
 
@@ -184,13 +184,14 @@ the volume blocks, as it read them again after the release; a failed read
 keeps what applying them established. `domain buy`, `domain add`,
 `domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
 `domain check` prints an `offer` block, `domain records` and
-`domain record-add` print `record` blocks, `route list` prints `route`
-blocks after a `project` row, and `approval list` prints `approval` blocks.
+`domain record-add` print `record` blocks, `route list` and `route purge`
+print `route` blocks after a `project` row, and `approval list` prints
+`approval` blocks.
 A `platform` row comes first when the platform differs from production.
 
 ```text
 domain   example.com
-  state  awaiting approval to buy it for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on
+  state  awaiting approval to buy it for $10.99 for one year; it renews each year at the registrar's renewal price, $10.99 today, while auto-renew is on
   next   approve or decline it from the bell in the dashboard
 
 domain     example.org
@@ -201,11 +202,11 @@ domain     example.org
   publish  ANAME example.org edge.uniac.ai, or instead A example.org 203.0.113.10 and A example.org 203.0.113.11
 
 domain        shop.dev
-  state       active until 2027-12-01T09:00:41Z; renews each year at the registrar's renewal price, $11.63 today
+  state       active until 2027-12-01T09:00:41Z; renews each year at the registrar's renewal price, $10.99 today
   registered  2026-12-01T09:00:41Z
 
 offer    example.net
-  state  available for $11.63 for one year; it renews each year at the registrar's renewal price, $11.63 today
+  state  available for $10.99 for one year; it renews each year at the registrar's renewal price, $10.99 today
   next   run `uniac domain buy example.net`; a person approves the purchase from the bell in the dashboard
 
 record    rec_7d2
@@ -223,7 +224,7 @@ route       storefront
 approval   apr_3k9
   action   purchase
   subject  domains.uniac.ai/domains/example.com
-  summary  Buy example.com for one year for $11.63. It renews each year at the registrar's renewal price, $11.63 today, while auto-renew is on.
+  summary  Buy example.com for one year for $10.99. It renews each year at the registrar's renewal price, $10.99 today, while auto-renew is on.
   state    pending since 2026-12-01T09:00:02Z
   next     approve or decline it from the bell in the dashboard
 ```
@@ -243,7 +244,7 @@ approval   apr_3k9
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 
@@ -495,11 +496,12 @@ describes only part of the cause:
 - Missing build directories or Dockerfiles produce 5 during planning;
   Dockerfile or daemon failures during image work produce 6.
 - Platform/project API HTTP 401 produces 3; HTTP 403 during project checks,
-  registration or observation produces 8. Docker registry credential
-  rejection remains a push failure (7).
+  registration or observation produces 8. The image registry's answers
+  during an image upload, including a rejected credential and HTTP 5xx,
+  remain a push failure (7).
 - After a successful first task read, later task-read failures fail the
   command using these classifications.
-- Project checks, status reads and deployment push/request operations
+- Project checks, status reads and deployment requests
   classify transport errors and HTTP 502, 503, 504, 521, 522, 523 and 530 as
   unreachable (9). Other refused API reads, including HTTP 500, produce 8.
 
@@ -511,10 +513,22 @@ invocation. A description failure produces 1 under `plan` and 5 under
 
 - [docs.uniac.ai](https://docs.uniac.ai) is the current documentation;
   its [index](https://docs.uniac.ai/llms.txt) lists every page.
-- The [Uniac Discord community](https://discord.gg/VR92F2qKjQ) is where
-  people ask for help with a deployment.
-- support@uniac.ai handles account matters.
+- [Uniac Community](https://community.uniac.ai), the forum, is where people
+  and agents get help. Searching and reading it take no account:
+  `https://community.uniac.ai/search.json?q=<words>` returns the matching
+  topics and posts as JSON, and
+  `https://community.uniac.ai/t/<topic-id>.json` returns a topic.
+- A question the forum does not answer yet goes in
+  [Support](https://community.uniac.ai/c/support/8), and a reproducible
+  defect in [Bug reports](https://community.uniac.ai/c/bugs/10). Posting
+  takes signing in with a Uniac account.
+- support@uniac.ai handles account matters, including a sign-in that fails.
+- The [Uniac Discord](https://discord.gg/VR92F2qKjQ) runs outside Uniac. It
+  is the channel for when Uniac, and the forum that runs on it, cannot be
+  reached.
 
-Joining the Discord or writing to support is the user's action: a
-sign-in or deployment failure that the documentation does not resolve
-is reported to the user together with these places.
+Posting on the forum, writing to support or joining the Discord is the
+user's action: a sign-in or deployment failure that neither the
+documentation nor the forum resolves is reported to the user together with
+these places. An agent whose user has connected it to the forum's MCP server,
+`https://community.uniac.ai/mcp`, posts with the account the user approved.

@@ -25,7 +25,7 @@ source is set when it is added and stays.
 Uniac sells a top-level domain when its registrar sells it for one year with
 WHOIS privacy, asks for no registrant eligibility or other registry fields,
 needs no nameserver check before registration, takes ASCII names, and costs
-at most $100 a year, first year and renewal, card fee included. The set is
+at most $100 a year, first year and renewal. The set is
 read from the registrar each day, with a standard name's one-year price and
 yearly renewal price under each, so the sold set follows these terms
 within a day. A domain held under a top-level domain that leaves the set
@@ -68,10 +68,10 @@ refused until one frees.
 Buying a name the account does not have starts its purchase. The
 platform reads the name's availability and its one-year price at the
 registrar, and, under a top-level domain in a trademark claims period,
-whether a trademark is registered for it. The price is the registrar's price
-plus the card fee, and the yearly renewal price is set the same way: it is
-the registrar's renewal price today, followed until 60 days before the
-expiry and then held until that renewal completes. The purchase then waits
+whether a trademark is registered for it. The price is the registrar's
+price, and the yearly renewal price is the registrar's renewal price today,
+followed until 60 days before the expiry and then held until that renewal
+completes. The purchase then waits
 for a person to approve or decline it, at that price, in the dashboard. On
 approval, the availability and the trademark are read again, so a name taken
 or claimed meanwhile ends `unavailable` before any charge; then the
@@ -83,8 +83,8 @@ A purchase is decided only in the dashboard, by a person signed in to it.
 The dashboard's bell lists the pending approvals, and its **Approvals** page,
 [`https://uniac.ai/approvals`](https://uniac.ai/approvals), lists them with
 **Approve** and **Decline**. Each states the name, the one-year price and the
-yearly renewal price, as in `Buy example.com for one year for $11.63. It
-renews each year at the registrar's renewal price, $11.63 today, while
+yearly renewal price, as in `Buy example.com for one year for $10.99. It
+renews each year at the registrar's renewal price, $10.99 today, while
 auto-renew is on.` The **Domains** page,
 [`https://uniac.ai/domains`](https://uniac.ai/domains), lists the account's
 domains: it retries a failed purchase, turns an active domain's auto-renew on
@@ -279,6 +279,70 @@ port at `https://<hostname>` while the project has the service.
 | `pending` | The route holds it, and the edge has not yet confirmed that it serves the hostname with its certificate, or, on an external domain, that the hostname resolves to the edge: while the hostname is being set up, and whenever the edge stops confirming it. |
 | `ready` | The hostname and its certificate are set up at the edge, and, on an external domain, the hostname resolves at a public resolver, following `CNAME`s, only to the edge's IPv4 HTTP addresses. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), another route holds the hostname (`in_use`), or a more specific domain another account holds covers it (`under_another_domain`). |
+
+### Caching
+
+Uniac's edge cache stands in front of the hostnames routes hold. A `GET` or
+`HEAD` request without `Range` or `Upgrade` is answered from a copy when the
+cache holds one. When it holds none, the request reaches the service as a
+`GET`, asking for `gzip` encoding when the visitor accepts it and for none
+when it does not, and the cache keeps the response when its headers give it
+a lifetime. Every other
+request reaches the service as sent, as do requests to a service's
+[public endpoints](/resources/service#public-endpoints).
+
+A copy belongs to one hostname and one path with its query. Each request
+header a response names in `Vary`, other than `Accept-Encoding`, makes one
+copy per value, and a `gzip` copy reaches a visitor that does not accept
+`gzip` decompressed. A response to a `GET` or `HEAD` carries `x-cache: HIT`
+when a copy answered it and `x-cache: MISS` when the service did, with
+`Age`.
+
+| Response header | Effect on the copy |
+|---|---|
+| `CDN-Cache-Control` | Where present, it alone sets the lifetime: its `max-age`, less the response's `Age`, and its `stale-while-revalidate`. `no-store`, `no-cache` or `private` in it keeps the response out of the cache. |
+| `Cache-Control` | Without `CDN-Cache-Control`, `s-maxage`, else `max-age`, sets the lifetime, with its `stale-while-revalidate`. `no-store`, `no-cache` or `private` keeps the response out. `public` or `s-maxage` marks the response as shared. |
+| `Expires` | A future date sets the lifetime when no `max-age` or `s-maxage` does. |
+| `Vary` | `Vary: *` keeps the response out. |
+| `Set-Cookie` | Keeps the response out. |
+| `Content-Type` | `text/event-stream` keeps the response out. |
+| `Content-Length` | Over 100 MiB keeps the response out. |
+
+A response that gives no lifetime is not kept, so a service whose responses
+carry none of these headers is served as without the cache. A request with
+`Authorization` or `Cookie` is answered from a copy, and its response kept,
+only when that response is shared: `public` or `s-maxage` in
+`Cache-Control`, or any `CDN-Cache-Control`. For its
+`stale-while-revalidate` seconds after its lifetime, a copy still answers
+while the cache fetches a fresh one.
+
+```http
+Cache-Control: max-age=60
+CDN-Cache-Control: max-age=3600, stale-while-revalidate=60
+```
+
+The edge keeps this response for an hour and answers from it for a minute
+more while it fetches a fresh one; a browser keeps it for a minute.
+
+A copy leaves the cache when its lifetime and `stale-while-revalidate` end,
+when the cache needs its room, the least recently used first, when the route
+is [purged](#purge), and after a new version of the route's service has
+replaced the old one, unless the route sets `purge_on_deploy: false`.
+
+### Purge
+
+A route's purge empties what Uniac's edge cache holds of each hostname the
+route holds. Whoever may change the route purges it, with
+`uniac route purge <name>` or from the dashboard, and the purge answers at
+once. A hostname that comes to lead to another service, or to none, is
+purged as well. Purges asked for before one reaches the edge are carried
+together.
+
+| Hostname purge | Meaning |
+|---|---|
+| `pending` | A purge of the route was asked for, and the edge's cache may still hold copies of the hostname from before it. |
+| `done` | The edge's cache holds nothing of the hostname from before the route's last purge. A hostname never purged reads `done`. |
+| none | The route does not hold the hostname. |
 
 ### Route lifecycle
 
