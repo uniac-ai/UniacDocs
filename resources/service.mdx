@@ -92,6 +92,11 @@ Public exposure is optional. Each requested endpoint specifies:
 
 Each service can have one `http` and one `tcp` endpoint, on ports 1–65535.
 
+An endpoint's address belongs to its service, its type and its `port`. It stays
+the same across deployments that declare that endpoint, and ends when the
+endpoint is removed or declared with another `port`. An endpoint declared again
+gets a new address.
+
 ## Environment and references
 
 Environment variables provide runtime configuration to a service's containers.

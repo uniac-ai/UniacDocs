@@ -41,12 +41,14 @@ others. The CLI stores the token as sign-in returns it.
 
 ## Credential selection and renewal
 
-`project create`, `project delete`, `link`, `deploy`, `status`, `logs`,
-`exec`, `service delete`, `volume delete` and `auth token` use a nonempty
-`UNIAC_ACCESS_TOKEN` first, otherwise the stored session for the addressed
-platform. Linked `deploy`, `status`, `logs`, `exec`, `service delete` and
-`volume delete` use the binding's platform origin; `project create`,
-`project delete`, `link` and `auth token` use `UNIAC_PLATFORM_URL`, independently of the project binding.
+A command that needs a credential uses a nonempty `UNIAC_ACCESS_TOKEN` first,
+otherwise the stored session for the platform it addresses:
+
+| Commands | Platform |
+|---|---|
+| `deploy`, `status`, `logs`, `exec`, `route`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
+| `project create`, `project delete`, `link`, `usage`, `domain`, `approval` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
+
 An override is used as given. A stored token is usable until 60 seconds
 before its recorded expiry, and deployment needs a usable credential before
 its first network call.
