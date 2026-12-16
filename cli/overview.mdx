@@ -159,7 +159,10 @@ specified in [Output](/cli/output#plan-output).
 Single-service and multi-service projects use the same deployment path.
 
 Deployment additionally requires credentials for the target project's
-platform and a reachable local Docker daemon for either `image:` or `build:`.
+platform, a reachable local Docker daemon for either `image:` or `build:`,
+and release 0.3.43 or later of the CLI, whose image uploads the platform
+takes. An [earlier release's upload](/cli/output#errors-and-exit-codes) is
+a push failure.
 Before Docker or image work, deployment checks the credential with the
 platform. It looks up the project's slug and requires the returned name, slug
 and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
