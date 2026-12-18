@@ -281,7 +281,6 @@ written, with the service's newest version:
 |---|---|
 | Unchanged | Nothing; no version is made. |
 | Unchanged, while its deployment is in progress | That deployment goes on. |
-| Unchanged, after its deployment failed | That deployment is tried again on the same version. |
 | Only `replicas` or `public_ports` changed, on an `active` version whose deployment succeeded | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Any other change: the image, start command, environment, size or volume; or `replicas` or `public_ports` on any other version | A new version. |
 
@@ -291,11 +290,11 @@ when none is serving, including zero; a service with neither starts with one
 replica. The new version replaces the running replicas; a singleton's previous
 replica stops first.
 
-A deployment succeeds once the platform has started the containers it adds and
-stopped and removed those it replaces or drops. It does not judge how the
-application runs: a container that exits after it starts does not fail the
-deployment, and its [instance](#instances) status shows the exit. A deployment
-whose container cannot be started fails. A deployment to zero replicas
+A deployment succeeds once as many of its instances are `healthy` as its
+replica count and the containers it replaces or drops are removed. Until then
+it is in progress, and it does not fail: a container that cannot start, or
+that exits after it starts, keeps its deployment in progress, and its
+[instance](#instances) status shows why. A deployment to zero replicas
 completes once the containers are removed.
 
 ### Instances
@@ -438,7 +437,7 @@ recorded.
 | Fact | Meaning |
 |---|---|
 | Serving version | The service deployment currently serving, identified by its version number. |
-| Lifecycle | The deployment's phase: `preparing`, `active`, `retiring`, or `retired`. |
+| Lifecycle | The deployment's phase: `preparing`, `active`, or `retiring`. |
 | Size | The serving version's vCPUs and memory in MiB. |
 | Requested replicas | The requested container count. |
 | Effective replicas | The container count after platform policy is applied. |

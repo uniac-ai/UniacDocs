@@ -227,8 +227,8 @@ each resolves the others against the versions serving at that moment.
 
 When registration returns a task ID and the initial task read succeeds, the
 CLI polls every two seconds until the task finishes, when the deployment
-[succeeds or fails](/resources/service#runtime-and-deployment-versions), or a
-five-minute observation deadline passes. Authentication or
+[succeeds](/resources/service#runtime-and-deployment-versions) or a newer one
+supersedes it, or a five-minute observation deadline passes. Authentication or
 access denial fails the command. In other cases, the report shows the accepted
 registration without an observed state.
 
@@ -353,8 +353,8 @@ is, with its own caps of 4 open terminals per account and 2 per instance.
 `env <service>` prints a service's
 [variables](/resources/service#environment-and-references) as declared: one
 `NAME=value` for each, in name order, with `${{…}}` references unresolved. It
-reads the service's newest version that is neither `retiring` nor `retired`,
-which can be one whose deployment is in progress or has failed.
+reads the service's newest version that is not `retiring`, which can be one
+whose deployment is in progress.
 
 `env set <service> NAME=value [NAME=value...]` adds or replaces variables, and
 `env unset <service> NAME [NAME...]` removes them. A value is everything after
