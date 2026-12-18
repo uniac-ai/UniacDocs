@@ -80,7 +80,7 @@ independently of its reusable definition.
 
 | Type | Allocated endpoint |
 |---|---|
-| `http` | An address at `https://<hostname>` that Uniac issues on the shared HTTP edge, routing to the application's specified port. A request times out after 60 seconds. |
+| `http` | An address at `https://<service>-<ending>.uniac.app` that Uniac issues on the shared HTTP edge, routing to the application's specified port. A request times out after 60 seconds. |
 | `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP to the application's specified port. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
 
 Public exposure is optional. Each requested endpoint specifies:
@@ -92,9 +92,16 @@ Public exposure is optional. Each requested endpoint specifies:
 
 Each service can have one `http` and one `tcp` endpoint, on ports 1–65535.
 
-An endpoint's address belongs to its service, its type and its `port`. It stays
-the same across deployments that declare that endpoint, and ends when the
-endpoint is removed or declared with another `port`. An endpoint declared again
+An `http` endpoint's hostname is the service's name, a hyphen and a random
+ending of at least 4 lowercase letters and digits, under `uniac.app`, such as
+`web-k3x9.uniac.app`. A service whose name is longer than 40 characters or has
+two hyphens in a row gets `service-` and a number in place of its name. The
+address is public: anyone who has it reaches the endpoint, and its random
+ending keeps nothing private.
+
+An endpoint's address belongs to its service and its type. It stays the same
+across deployments that declare that endpoint, a change of its `port`
+included, and ends when the endpoint is removed. An endpoint declared again
 gets a new address.
 
 ## Environment and references
