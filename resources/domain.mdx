@@ -244,7 +244,7 @@ a port, for a domain the account has and names under it. Its name is a DNS
 label, unique within the project. Each of a service's
 [public endpoints](/resources/service#public-endpoints) is also one of the
 project's routes, which the service's `public_ports` decide and that section
-describes. The rest of this section describes routes on the account's own
+describes. The rest of this section describes routes on the account's
 domains.
 
 | Field | Required | Meaning |
@@ -254,8 +254,8 @@ domains.
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
 | `port` | Yes | The service's listen port, 1 to 65535. |
 
-An account's routes name at most 25 hostnames on the account's own domains
-in all.
+An account's routes name at most 25 hostnames on the account's domains in
+all.
 
 A route is an exposure of its own: a service reached at a route's hostnames
 needs no [public endpoint](/resources/service#public-endpoints), and its
@@ -292,13 +292,12 @@ port at `https://<hostname>` while the project has the service.
 ### Caching
 
 Uniac's edge cache stands in front of the hostnames routes hold on the
-account's own domains. A `GET` or `HEAD` request without `Range` or
-`Upgrade` is answered from a copy when the cache holds one. When it holds none, the request reaches the service as a
+account's domains. A `GET` or `HEAD` request without `Range` or `Upgrade` is
+answered from a copy when the cache holds one. When it holds none, the
+request reaches the service as a
 `GET`, asking for `gzip` encoding when the visitor accepts it and for none
 when it does not, and the cache keeps the response when its headers give it
-a lifetime. Every other
-request reaches the service as sent, as do requests to a service's
-[public endpoints](/resources/service#public-endpoints).
+a lifetime. Every other request reaches the service as sent.
 
 A copy belongs to one hostname and one path with its query. Each request
 header a response names in `Vary`, other than `Accept-Encoding`, makes one
