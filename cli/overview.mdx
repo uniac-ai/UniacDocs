@@ -30,8 +30,8 @@ usage.
 | `uniac exec <service> [--instance <id>] [-i] [--dir <path>] -- <command> [<arg>...]` | Run one command in an instance of a service. |
 | `uniac exec -it <service> [--instance <id>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal in an instance of a service. |
 | `uniac env <service> [--dir <path>]` | Print a service's variables. |
-| `uniac env set <service> NAME=value [NAME=value...] [--dir <path>]` | Add or replace variables of a service in a new version. |
-| `uniac env unset <service> NAME [NAME...] [--dir <path>]` | Remove variables of a service in a new version. |
+| `uniac env set <service> NAME=value [NAME=value...] [--dir <path>]` | Add or replace variables of a service's newest version. |
+| `uniac env unset <service> NAME [NAME...] [--dir <path>]` | Remove variables of a service's newest version. |
 | `uniac service delete <name> [--dir <path>] [--silent]` | Delete a service from the linked project. |
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
@@ -358,15 +358,16 @@ whose deployment is in progress.
 
 `env set <service> NAME=value [NAME=value...]` adds or replaces variables, and
 `env unset <service> NAME [NAME...]` removes them. A value is everything after
-the first `=`, and can be empty. Either command makes a
-[new version from that one](/resources/service#environment-and-references)
-and follows its deployment as `deploy` does, for up to five minutes. It
-builds and uploads no image and leaves `uniac.yaml` as it is. A change that
-leaves the variables as they are makes no version.
+the first `=`, and can be empty. Either command changes
+[that version in place](/resources/service#environment-and-references),
+which keeps its version number and replaces its instances, and follows the
+change as `deploy` does, for up to five minutes. It builds and uploads no
+image and leaves `uniac.yaml` as it is. A change that leaves the variables
+as they are changes nothing.
 
 When the service gets a newer version between the command's read and its
 change, the platform refuses the change and the command exits
-`deploy_failed`. Running it again makes the change from the newer version.
+`deploy_failed`. Running it again makes the change on the newer version.
 
 `env` selects the project as `status` does and uses its platform's
 credentials.

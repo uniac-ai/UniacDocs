@@ -112,17 +112,19 @@ A service accepts at most 64 declared variables, with names up to 128
 characters and values up to 4096 characters.
 
 Declared values are stored with the deployment as written, and the dashboard
-shows the newest version's values. Changing a declared value deploys a new
-version.
+shows the newest version's values. A deployment that changes a declared
+value makes a new version when the image changes, and otherwise changes the
+newest version [in place](#runtime-and-deployment-versions).
 
 A service's variables can also be changed outside its declaration, with
-`uniac env set` and `uniac env unset` or in the dashboard. The change makes a
-new version from the service's newest one and keeps its image, start command,
-size, replica count, public endpoints and volume. The next `uniac deploy`
+`uniac env set` and `uniac env unset` or in the dashboard. The change is
+made on the service's newest version in place: its instances are replaced,
+and it keeps its version number, image, start command, size, replica count,
+public endpoints and volume. The next `uniac deploy`
 [compares](#runtime-and-deployment-versions) the declaration with that
-version: when the variables differ, another new version has exactly the
-declared ones, and when the declaration holds the same change, the service
-stays as it is.
+version: when the variables differ, it sets exactly the declared ones in
+place, and when the declaration holds the same change, the service stays as
+it is.
 
 ### References
 
@@ -153,14 +155,15 @@ supplies the internal hostname without requiring a running replica, and a
 custom-variable reference requires that variable in that version's resolved
 environment.
 
-A reference resolves when the declaring service's version is created, against
-the referenced services' newest versions at that moment, and the resolved
-values stay with that version. A deployment compares a service's declared
-values as written, so a reference whose value changes elsewhere leaves the
-declaration unchanged: the service picks up a new or changed value from
-another service with its own next new version, which a change to its own
+A reference resolves when the declaring service's version is created, and
+again when its variables, start command, size or volume change in place,
+against the referenced services' newest versions at that moment; the resolved
+values stay until the next of these. A deployment compares a service's
+declared values as written, so a reference whose value changes elsewhere
+leaves the declaration unchanged: the service picks up a new or changed value
+from another service with its own next such change, which a change to its own
 declaration makes. A variable whose referenced service has no version yet is
-omitted with a warning and filled in by that new version.
+omitted with a warning and filled in by that change.
 
 ## Size
 
@@ -171,21 +174,22 @@ container's processes together: past it, a process is OOM-killed. Each
 replica's memory is reserved on the node that runs it, so a replica is
 placed only on a node with that much memory unreserved.
 
-The size belongs to a deployment version: a deployment that declares another
-size makes a new version, one whose declaration omits a value keeps the
-service's current value, and a new service gets 1 vCPU and 512 MiB. A version
-deployed before sizing runs with 1 vCPU and 256 MiB; a new version that omits
-memory moves it to 512 MiB.
+A deployment that declares another size changes the newest version's size in
+place and replaces its instances; one whose declaration omits a value keeps
+the service's current value, and a new service gets 1 vCPU and 512 MiB. A
+version deployed before sizing runs with 1 vCPU and 256 MiB; a new version
+that omits memory moves it to 512 MiB.
 
 A replica that no node has room for waits with its instance `starting`, and
 its deployment stays in progress until a node has room. Deleting the service
 always ends the wait. A replica count set in the dashboard replaces a waiting
 change to the newest version's count, so a lower count that fits ends that
 wait. A new singleton deployment replaces the waiting one. A stateless
-deployment needs room for its new version beside the earlier versions'
-replicas that keep running: together they keep as many replicas as the new
-version lacks `healthy` ones, `healthy` ones and newer versions' first, and
-stop as the new version's become `healthy`. A singleton's previous replica
+deployment that replaces replicas, by a new version or a change in place,
+needs room for the new ones beside the earlier replicas that keep running:
+together they keep as many replicas as the new ones lack `healthy` ones,
+`healthy` ones first, and stop as the new ones become `healthy`. A
+singleton's previous replica
 stops first, so the service can stay stopped until room appears, even at the
 same size, when replicas already waiting take the freed room first.
 
@@ -281,13 +285,18 @@ written, with the service's newest version:
 |---|---|
 | Unchanged | Nothing; no version is made. |
 | Unchanged, while its deployment is in progress | That deployment goes on. |
-| Only `replicas` or `public_ports` changed, on an `active` version whose deployment succeeded | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
-| Any other change: the image, start command, environment, size or volume; or `replicas` or `public_ports` on any other version | A new version. |
+| Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
+| Only a larger volume `size_gb` | The volume [grows](/resources/volume) while the service runs; its replicas stay. |
+| The start command, environment, size or volume changed, with the same image | Applied to that version in place, which keeps its version number: new replicas replace the running ones. |
+| Another image | A new version, which replaces the running replicas. |
 
 A new version runs the declaration's `replicas` count. Without one, it keeps
 the requested count of the newest version, including zero; a new service
-starts with one replica. The new version replaces the running replicas; a
-singleton's previous replica stops first.
+starts with one replica. A new version, or a change in place that replaces
+the replicas, starts a stateless service's new replicas beside the running
+ones, which stop as the new ones become `healthy`; a singleton's previous
+replica stops first, and a singleton change that declares a volume not yet
+ready keeps it running until that volume is ready.
 
 A deployment succeeds once as many of its instances are `healthy` as its
 replica count and the containers it replaces or drops are removed. Until then
@@ -319,8 +328,9 @@ An instance also reports when its container started.
 
 Each instance has a key, a UUID the platform assigns, which it keeps for its
 life. The platform can move an instance to another node, and the instance
-keeps its key. A new deployment version, a size change and a scale-up start
-instances with new keys.
+keeps its key. A new deployment version, a change in place that replaces the
+replicas, such as a size change, and a scale-up start instances with new
+keys.
 
 ### Logs
 
@@ -333,7 +343,8 @@ restarts. Each run keeps its last 8 MiB of output. An instance whose container
 never started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
-when a deployment replaces the instance's version, when a scale-down, a pause
+when a deployment replaces the instance, by a new version or a change in
+place, when a scale-down, a pause
 at zero replicas or the service's deletion removes the instance. When the
 platform moves an instance to another node, the instance's runs start over
 there.

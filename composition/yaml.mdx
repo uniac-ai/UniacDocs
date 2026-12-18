@@ -103,8 +103,8 @@ same definition, each as its own service.
 
 The service's replicas are the containers running it;
 [deployment versions](/resources/service#runtime-and-deployment-versions)
-describes how a deployment applies a changed count: in place on the running
-version, or with a new version. A definition and a
+describes how a deployment applies a changed count: in place on the newest
+version, or with the new version another image makes. A definition and a
 deployment declaration in the same file have different names. Renaming a
 declaration names a different service, with its own hostname, reference
 target and volume names; the service deployed under the earlier name, and its
@@ -136,7 +136,7 @@ storefront:
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each `domain` or a name under it, such as `example.com` and `app.example.com`; a wildcard is rejected. |
 | `service` | Yes | A service name of the project: the name of a deployment declaration in any of its packages. |
 | `port` | Yes | Integer port, 1 to 65535: the service's listen port. |
-| `purge_on_deploy` | No | Boolean, `true` when absent: whether the edge's cache drops what it holds of the hostnames once a new version of the service replaces the old one. A route that sets it `false` is still [purged](/resources/domain#purge) on request and when it comes to serve another service. |
+| `purge_on_deploy` | No | Boolean, `true` when absent: whether the edge's cache drops what it holds of the hostnames once a new version of the service, or a change in place to its start command, variables, size or volume, replaces its instances. A route that sets it `false` is still [purged](/resources/domain#purge) on request and when it comes to serve another service. |
 
 A route's resource name is its name in the project, so route names are
 unique across the project's packages, as service names are.
