@@ -468,21 +468,21 @@ MODE=production
 A value that holds line breaks prints with them. A service without variables
 prints `Service <name> has no variables.` on stderr and exits 0.
 
-A successful `env set` or `env unset` prints the new version and the one it
-was made from, a `Warning:` line for each platform warning, such as a
-reference [left out](/resources/service#resolution), and two lines on the
-change's effect:
+A successful `env set` or `env unset` prints the version it changed, a
+`Warning:` line for each platform warning, such as a reference
+[left out](/resources/service#resolution), and two lines on the change's
+effect:
 
 ```text
-Deployed version 8 of web, made from version 7.
-Changing a variable starts a new version of the service, which restarts its instances.
+Changed version 7 of web.
+Changing a variable replaces the service's instances; its version stays the same.
 The next `uniac deploy` sets the variables `uniac.yaml` declares, replacing changes made here.
 ```
 
-The first line reads `Started a new version of <service>, made from version
-<m>.` when the platform accepted the change but its state could not be read. A
-change that leaves the variables as they are prints `Service <service> already
-has these variables; no version was started.` and exits 0.
+The first line reads `Started the change to version <n> of <service>.` when
+the platform accepted the change but its state could not be read. A change
+that leaves the variables as they are prints `Service <service> already has
+these variables; nothing was changed.` and exits 0.
 
 ## Errors and exit codes
 
