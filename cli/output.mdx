@@ -107,7 +107,7 @@ task, whether service state was read, and any failure phase or warnings.
 | Submission | Established fact |
 |---|---|
 | `not attempted` | No registration was initiated for this service. |
-| `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or one tried again or still in progress; observed state is reported separately. |
+| `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or one still in progress; observed state is reported separately. |
 | `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place, such as a change of only `replicas` or `public_ports`. |
 | `unchanged` | The service already runs the declaration; no version is made and there is no task. |
 | `rejected` | Registration received an explicit client-error refusal. |
@@ -129,11 +129,11 @@ storage state in [Volume states](/resources/volume#states).
 | `project` | The linked project's name; deployment falls back to its slug. |
 | `platform` | The platform API origin, shown only when it differs from production. |
 | `root` | The resolved local project directory, included in deployment reports. |
-| `service` | A service name, followed by `v<N>` when a serving version was read. |
+| `service` | A service name, followed by `v<N>`, its newest version, when one was read. |
 | `status` | Reported status, followed by the `(observed/effective)` replica counts when the observed count is reported. |
 | `kind` | Reported service kind, omitted when unavailable. |
-| `size` | `<N> vCPU, <M> MiB`: the serving version's [size](/resources/service#size), omitted when unavailable. |
-| `lifecycle` | Reported serving-deployment phase, omitted when empty or `active`. |
+| `size` | `<N> vCPU, <M> MiB`: the newest version's [size](/resources/service#size), omitted when unavailable. |
+| `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
 | `deploying` | The in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
 | `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
@@ -504,9 +504,9 @@ The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, including an upload whose image digest cannot be read. |
-| 8 | `deploy_failed` | Deployment request/task failure, a refused platform read (including a log read the platform refuses, an `--instance` that matches no instance or several, and an `env` of a missing service), an `env` change the platform refuses (including one made from a version that is no longer the service's newest), a delete the platform refuses (including a missing service, volume, route, project, domain or record, a volume a service is bound to, a domain the account holds or is buying, and a record that is not on the named domain), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change, offer read, record addition or route write. |
+| 8 | `deploy_failed` | A refused deployment request, a deployment a newer one superseded, a refused platform read (including a log read the platform refuses, an `--instance` that matches no instance or several, and an `env` of a missing service), an `env` change the platform refuses (including one made from a version that is no longer the service's newest), a delete the platform refuses (including a missing service, volume, route, project, domain or record, a volume a service is bound to, a domain the account holds or is buying, and a record that is not on the named domain), a month or project `usage` does not find on the account, an operation the platform does not serve (including a `deploy` of a project whose domains or routes it does not serve), and a refused domain request, retry or auto-renew change, offer read, record addition or route write. |
 | 9 | `unreachable` | A platform request was classified as unreachable, or an instance's logs stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. Nothing had failed by then; `uniac status` or the dashboard shows how it ends. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
+| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its [instances](/resources/service#instances)' status shows why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure. |
 
 `exec` prints these codes in its error blocks and exits with the codes in
