@@ -129,11 +129,11 @@ storage state in [Volume states](/resources/volume#states).
 | `project` | The linked project's name; deployment falls back to its slug. |
 | `platform` | The platform API origin, shown only when it differs from production. |
 | `root` | The resolved local project directory, included in deployment reports. |
-| `service` | A service name, followed by `v<N>` when a serving version was read. |
+| `service` | A service name, followed by `v<N>`, its newest version, when one was read. |
 | `status` | Reported status, followed by the `(observed/effective)` replica counts when the observed count is reported. |
 | `kind` | Reported service kind, omitted when unavailable. |
-| `size` | `<N> vCPU, <M> MiB`: the serving version's [size](/resources/service#size), omitted when unavailable. |
-| `lifecycle` | Reported serving-deployment phase, omitted when empty or `active`. |
+| `size` | `<N> vCPU, <M> MiB`: the newest version's [size](/resources/service#size), omitted when unavailable. |
+| `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
 | `deploying` | The in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
 | `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |

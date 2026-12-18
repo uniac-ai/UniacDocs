@@ -223,7 +223,7 @@ registered after that service's deployment has settled, so the reference
 resolves to the version the same run declared. Services with no reference
 between them are registered together before the CLI waits for any of them.
 Services that reference each other in a cycle are registered together, and
-each resolves the others against the versions serving at that moment.
+each resolves the others against their newest versions at that moment.
 
 When registration returns a task ID and the initial task read succeeds, the
 CLI polls every two seconds until the task finishes, when the deployment

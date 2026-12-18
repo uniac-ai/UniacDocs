@@ -112,7 +112,7 @@ A service accepts at most 64 declared variables, with names up to 128
 characters and values up to 4096 characters.
 
 Declared values are stored with the deployment as written, and the dashboard
-shows the serving deployment's values. Changing a declared value deploys a new
+shows the newest version's values. Changing a declared value deploys a new
 version.
 
 A service's variables can also be changed outside its declaration, with
@@ -148,19 +148,19 @@ checks references to the other services declared in the package against their
 declared variables and builtins. Unknown names, cross-package
 references, and ungrounded value-reference cycles fail locally.
 
-Remote references use services with a serving deployment. For those services,
-`host` supplies the internal hostname without requiring a running replica;
-a custom-variable reference requires that variable in the service's resolved
+Remote references use the referenced service's newest version: `host`
+supplies the internal hostname without requiring a running replica, and a
+custom-variable reference requires that variable in that version's resolved
 environment.
 
-A reference resolves when the declaring service's version is created,
-against the services serving at that moment, and the resolved values stay with
-that version. A deployment compares a service's declared values as written,
-so a reference whose value changes elsewhere leaves the declaration unchanged:
-the service picks up a new or changed value from another service with its own
-next new version, which a change to its own declaration makes. A variable whose
-referenced service is not yet serving is omitted with a warning and filled in
-by that new version.
+A reference resolves when the declaring service's version is created, against
+the referenced services' newest versions at that moment, and the resolved
+values stay with that version. A deployment compares a service's declared
+values as written, so a reference whose value changes elsewhere leaves the
+declaration unchanged: the service picks up a new or changed value from
+another service with its own next new version, which a change to its own
+declaration makes. A variable whose referenced service has no version yet is
+omitted with a warning and filled in by that new version.
 
 ## Size
 
@@ -180,14 +180,14 @@ memory moves it to 512 MiB.
 A replica that no node has room for waits with its instance `starting`, and
 its deployment stays in progress until a node has room. Deleting the service
 always ends the wait. A replica count set in the dashboard replaces a waiting
-change to the serving version's count, so a lower count that fits ends that
-wait. A new singleton deployment replaces the waiting one; a new stateless
-deployment replaces it only once the new version is running, so it needs room
-beside the serving version and any replicas the waiting deployment has
-already placed. A stateless deployment needs room for its new version beside
-the previous one. A singleton's previous replica stops first, so the service
-can stay stopped until room appears, even at the same size, when replicas
-already waiting take the freed room first.
+change to the newest version's count, so a lower count that fits ends that
+wait. A new singleton deployment replaces the waiting one. A stateless
+deployment needs room for its new version beside the earlier versions'
+replicas that keep running: together they keep as many replicas as the new
+version lacks `healthy` ones, `healthy` ones and newer versions' first, and
+stop as the new version's become `healthy`. A singleton's previous replica
+stops first, so the service can stay stopped until room appears, even at the
+same size, when replicas already waiting take the freed room first.
 
 ## YAML composition example
 
@@ -285,10 +285,9 @@ written, with the service's newest version:
 | Any other change: the image, start command, environment, size or volume; or `replicas` or `public_ports` on any other version | A new version. |
 
 A new version runs the declaration's `replicas` count. Without one, it keeps
-the requested count of the serving version, or of the newest `active` version
-when none is serving, including zero; a service with neither starts with one
-replica. The new version replaces the running replicas; a singleton's previous
-replica stops first.
+the requested count of the newest version, including zero; a new service
+starts with one replica. The new version replaces the running replicas; a
+singleton's previous replica stops first.
 
 A deployment succeeds once as many of its instances are `healthy` as its
 replica count and the containers it replaces or drops are removed. Until then
@@ -303,16 +302,16 @@ Each replica runs as an instance. An instance is `healthy` while its
 container's process runs, and it receives new connections only while it is
 healthy; connections that arrive before the application listens on its port
 are refused. The platform restarts a container whose process exits, and the
-instance is `unhealthy` until the process runs again. After five consecutive
-restarts that each ran for less than a minute, the container stays stopped
-and the instance is `failed`.
+instance is `unhealthy` until the process runs again. Restarts wait 2 seconds,
+doubling each time up to 2 minutes, and the wait starts over once the process
+has run for a minute.
 
 | Status | Meaning |
 |---|---|
 | `starting` | The replica is waiting for placement, or its container is starting. |
 | `healthy` | The container has started and its process runs. |
 | `unhealthy` | The container has started and its process is not running, such as between restarts. |
-| `failed` | The container could not start, or stays stopped after repeated exits. |
+| `failed` | The container could not start and has never run; the platform keeps starting it. |
 | `terminating` | The replica is being stopped. |
 | `unknown` | The platform cannot observe the instance at the moment. |
 
@@ -320,8 +319,8 @@ An instance also reports when its container started.
 
 Each instance has a key, a UUID the platform assigns, which it keeps for its
 life. The platform can move an instance to another node, and the instance
-keeps its key. A new deployment version, a size change, a scale-up and the
-replacement of a `failed` instance start instances with new keys.
+keeps its key. A new deployment version, a size change and a scale-up start
+instances with new keys.
 
 ### Logs
 
@@ -330,14 +329,14 @@ line, with the stream and the time the platform received the line. A run is
 one start of the instance's container: its first start, a restart after its
 process exits, and a restart after its node reboots. An instance keeps its
 current run, which is the latest, and the run before it. Both are kept across
-restarts and while the instance is `failed`. Each run keeps its last 8 MiB of
-output. An instance whose container never started has no run.
+restarts. Each run keeps its last 8 MiB of output. An instance whose container
+never started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
 when a deployment replaces the instance's version, when a scale-down, a pause
-at zero replicas or the service's deletion removes the instance, and when the
-platform replaces it after it is `failed`. When the platform moves an instance
-to another node, the instance's runs start over there.
+at zero replicas or the service's deletion removes the instance. When the
+platform moves an instance to another node, the instance's runs start over
+there.
 
 ### Exec
 
@@ -436,9 +435,9 @@ recorded.
 
 | Fact | Meaning |
 |---|---|
-| Serving version | The service deployment currently serving, identified by its version number. |
+| Version | The service's newest version, identified by its number. While its deployment is in progress, instances of earlier versions can still be serving. |
 | Lifecycle | The deployment's phase: `preparing`, `active`, or `retiring`. |
-| Size | The serving version's vCPUs and memory in MiB. |
+| Size | The newest version's vCPUs and memory in MiB. |
 | Requested replicas | The requested container count. |
 | Effective replicas | The container count after platform policy is applied. |
 | Observed replicas | The number of instances that are `healthy` or `unhealthy`; unreported while the platform cannot observe one of the replicas. |
