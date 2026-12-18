@@ -107,8 +107,8 @@ task, whether service state was read, and any failure phase or warnings.
 | Submission | Established fact |
 |---|---|
 | `not attempted` | No registration was initiated for this service. |
-| `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or one still in progress; observed state is reported separately. |
-| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place, such as a change of only `replicas` or `public_ports`. |
+| `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or that of a new version still in progress; observed state is reported separately. |
+| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: any change but the image, or such a change still in progress. |
 | `unchanged` | The service already runs the declaration; no version is made and there is no task. |
 | `rejected` | Registration received an explicit client-error refusal. |
 | `acceptance unconfirmed` | Registration was attempted without a conclusive response; the server may have accepted it. |

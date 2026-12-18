@@ -55,7 +55,7 @@ the scoped name, `size_gb`, and `mount_path`.
 
 Declaring a new volume name provisions storage and binds the volume to the
 service; declaring an existing volume that no service is bound to binds it.
-A volume is bound to one service at a time. A new version with the same
+A volume is bound to one service at a time. A deployment that keeps the
 volume name reuses its data, including when its mount path changes. A
 deployment that removes the volume declaration unbinds it; deleting the
 service also unbinds its volume and preserves its data.
@@ -63,8 +63,8 @@ service also unbinds its volume and preserves its data.
 A declared `size_gb` is a minimum: a deployment raises a volume's requested
 size and never lowers it. The requested size is the volume's size except
 while a growth is pending. A deployment that declares a `size_gb` larger than
-an existing volume's requested size makes a new version of its service and
-grows the volume while the service runs. The deployment requests the size and
+an existing volume's requested size grows the volume while the service runs,
+and the service keeps its version and its instance. The deployment requests the size and
 completes without waiting for it; the volume's storage then grows, and the
 running container sees the added space within seconds, without a restart.
 Until the storage has grown, the growth is pending: the volume's requested
