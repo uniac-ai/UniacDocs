@@ -107,11 +107,10 @@ gets a new address.
 Each public endpoint is also one of the project's
 [routes](/resources/domain#routes), named `<service>-<type>`, such as
 `web-http`, or `service-<number>-<type>` where that name is taken in the
-project or the service's name is longer than 35 characters or has two hyphens
-in a row. An `http` endpoint's route has the endpoint's hostname as its domain
-and its one hostname. The route follows the service's `public_ports`: it
-changes and goes with them, and a change or deletion made to it as a route is
-undone.
+project, is longer than 40 characters or has two hyphens in a row. An `http`
+endpoint's route has the endpoint's hostname as its domain and its one
+hostname. The route follows the service's `public_ports`: change or remove it
+there.
 
 ## Environment and references
 
