@@ -289,9 +289,9 @@ port at `https://<hostname>` while the project has the service.
 
 ### Caching
 
-Uniac's edge cache stands in front of the hostnames routes hold. A `GET` or
-`HEAD` request without `Range` or `Upgrade` is answered from a copy when the
-cache holds one. When it holds none, the request reaches the service as a
+Uniac's edge cache stands in front of the hostnames routes hold on the
+account's own domains. A `GET` or `HEAD` request without `Range` or
+`Upgrade` is answered from a copy when the cache holds one. When it holds none, the request reaches the service as a
 `GET`, asking for `gzip` encoding when the visitor accepts it and for none
 when it does not, and the cache keeps the response when its headers give it
 a lifetime. Every other
