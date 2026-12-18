@@ -417,8 +417,9 @@ and asks for the domain's typed name, and `--silent` and the absence of a
 terminal behave as for the other deletes. The `domain` commands work from
 any directory and use the platform and credentials of `project create`.
 
-`route list` prints the linked project's [routes](/resources/domain#routes)
-in name order: each route's domain, service and port, and each hostname's
+`route list` prints the linked project's [routes](/resources/domain#routes),
+each public endpoint's included, in name order: each route's domain where it
+has one, service and port, and each hostname's
 [phase](/resources/domain#hostnames), with `; purge pending` while a
 [purge](/resources/domain#purge) of it is pending. `route purge <name>`
 purges what the edge's cache holds of each hostname the route holds and

@@ -241,7 +241,9 @@ waits for a person again.
 
 A route belongs to a project and serves the HTTP of one of its services, at
 a port, for a domain the account has and names under it. Its name is a DNS
-label, unique within the project.
+label, unique within the project. Each of a service's
+[public endpoints](/resources/service#public-endpoints) is also one of the
+project's routes, which the service's `public_ports` decide.
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -250,7 +252,8 @@ label, unique within the project.
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
 | `port` | Yes | The service's listen port, 1 to 65535. |
 
-An account's routes name at most 25 hostnames in all.
+An account's routes name at most 25 hostnames on the account's own domains
+in all.
 
 A route is an exposure of its own: a service reached at a route's hostnames
 needs no [public endpoint](/resources/service#public-endpoints), and its
