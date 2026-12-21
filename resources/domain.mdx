@@ -339,23 +339,7 @@ change in place to its start command, variables, size or volume, has replaced
 its instances, unless the route sets `purge_on_deploy: false`.
 
 An `http` [public endpoint](/resources/service#public-endpoints)'s address
-has a cache in front of it instead of Uniac's edge cache. It keeps a response
-whose headers give it a lifetime when the request's path is `/robots.txt` or
-ends, in upper or lower case, in one of these extensions: `.7z`, `.apk`,
-`.avi`, `.avif`, `.bin`, `.bmp`, `.bz2`, `.class`, `.css`, `.csv`, `.dmg`,
-`.doc`, `.docx`, `.ejs`, `.eot`, `.eps`, `.exe`, `.flac`, `.gif`, `.gz`,
-`.ico`, `.iso`, `.jar`, `.jpeg`, `.jpg`, `.js`, `.mid`, `.midi`, `.mkv`,
-`.mp3`, `.mp4`, `.ogg`, `.otf`, `.pdf`, `.pict`, `.pls`, `.png`, `.ppt`,
-`.pptx`, `.ps`, `.rar`, `.svg`, `.svgz`, `.swf`, `.tar`, `.tif`, `.tiff`,
-`.ttf`, `.webm`, `.webp`, `.woff`, `.woff2`, `.xls`, `.xlsx`, `.zip`, `.zst`.
-`max-age` or `s-maxage` in `Cache-Control`, `max-age` in
-`CDN-Cache-Control`, or `Expires` gives the lifetime. Where a response gives
-more than one, `CDN-Cache-Control` outranks `Cache-Control`'s `max-age`,
-`s-maxage` outranks `max-age`, and `max-age` outranks `Expires`. `private`
-or `no-store` in `Cache-Control` keeps the response out. Every other path,
-`.html`, `.json`, `.mjs`, `.map` and `.wasm` among them, reaches the service
-whatever its headers say. A kept copy answers requests, with `Age`, until its
-lifetime ends, and neither a deploy nor a [purge](#purge) clears it.
+has no cache in front of it: every request reaches the service.
 
 ### Purge
 
