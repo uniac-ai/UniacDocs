@@ -17,13 +17,21 @@ it, and Mintlify's generated `skill.md` is Mintlify's own.
   in `index.mdx`, which adds `alternateName` to that node by sharing its
   `@id`; its `name` and `url` repeat `docs.json`'s `name` and the site's address.
 
-The overview (`index.mdx`) and the resource pages own the platform model,
-capabilities, lifecycle effects and limits. The composition and CLI pages own
-YAML fields, commands, accepted values, defaults and output, and refer to the
-resource pages for platform behavior: an interface omission or default is
-stated as such, never as a platform restriction. The setup and quickstart
-pages demonstrate those contracts and link to their owners. The CLI reference
-states the CLI release it describes.
+The overview (`index.mdx`) owns the platform model. Each resource page owns its
+resource: the fields that `uniac.yaml` gives it, with their accepted values and
+defaults, its capabilities, lifecycle effects and limits. The composition page
+owns the file: its format and version, names, workspaces, validation, generated
+description, and the one complete example. The CLI pages own commands and
+output, the reference what a command does and the output page what it prints and
+its exit codes, and refer to the resource pages for platform behavior: an
+interface omission or default is stated as such, never as a platform
+restriction. The setup and quickstart pages demonstrate those contracts and
+link to their owners. The CLI reference states the CLI release it describes.
+
+A page's `description` is its lead: Mintlify prints it under the title, in the
+page's Markdown and in `llms.txt`, so the body starts after it and does not
+repeat it. `uniac.ai/agents.md` renders the body of `setup.mdx` alone, so that
+body introduces itself.
 
 ## Writing
 
@@ -54,12 +62,12 @@ definitions become running instances — before the composition format and the
 CLI; a glossary or topic catalog does not establish those relationships. The
 overview, composition and resource pages describe the system independently of
 the CLI and link only to each other; links among the setup, quickstart and CLI
-pages form no cycle. Resource pages distinguish required and optional
-configuration from examples in a composition language. Keep topics normally
-needed together in one page with sections; separate pages serve independently
-useful questions. Brief restatement and cross-links between composition and
-resource examples are useful when they let each page be understood in
-context; full contracts still have one owner. Authentication owns credential
+pages form no cycle. Keep topics normally needed together in one page with
+sections; separate pages serve independently useful questions. A brief
+restatement is useful when it lets a page be understood in context; a full
+contract, field table or example has one owner, which the other pages link.
+What several commands share, such as how they select the project or confirm a
+deletion, is stated once for all of them. Authentication owns credential
 acquisition, renewal, selection, and status semantics; commands that use
 credentials inherit that contract. Conditional requirements stay with the
 operation that needs them, rather than becoming default setup steps.

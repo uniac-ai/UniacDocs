@@ -1,13 +1,7 @@
 ---
 title: "Composition in YAML"
-description: "uniac.yaml declares an application's infrastructure in YAML: resources holds reusable service definitions, the deployment declarations that instantiate them, and routes, and a workspace combines package directories."
+description: "The uniac.yaml format: its fields and version, workspaces and packages, service definitions, deployment declarations and routes, validation, and the generated description."
 ---
-
-
-`uniac.yaml` declares an application's infrastructure in YAML: `resources`
-holds reusable service definitions, the deployment declarations that
-instantiate them, and routes, and a `workspace` combines package
-directories.
 
 ## File format
 
@@ -20,14 +14,26 @@ The document is a mapping with these top-level fields:
 | `workspace` | No | Workspace metadata and included package directories. |
 | `runtime` | No | Composition format: `yaml`, the default. |
 
+Unknown fields are rejected at every level. Every resource requires `type`:
+
+| `type` | What it declares | Its fields |
+|---|---|---|
+| `service` | A reusable service definition, for stateless execution. | [Service definition](/resources/service#service-definition) |
+| `singleton` | A reusable service definition, for singleton execution. | [Service definition](/resources/service#service-definition) |
+| `deployment` | A service of the project, instantiated from a definition in the same file. | [Deployment declaration](/resources/service#deployment-declaration) |
+| `route` | Hostnames that serve a service's HTTP. | [Routes](/resources/domain#routes) |
+
 Resource names match `^[a-z0-9]+(?:(?:__?|-+)[a-z0-9]+)*$` and are unique
-within the file. A deployment declaration's name is also its service's name,
-so it is one DNS label: lowercase letters, digits and dashes, starting and
-ending with a letter or digit, at most 63 characters. `localhost`,
-`ip6-localhost` and `ip6-loopback` name loopback inside every container and
-are not service names. A route's name is its name in the project, under the
-same DNS label rule. Every resource requires `type`; unknown fields are
-rejected at every level.
+within the file, so a definition and its deployment declaration have different
+names. A deployment declaration's name is its service's name and private
+hostname, and a route's name is its name in the project. Each is one DNS
+label: lowercase letters, digits and dashes, starting and ending with a letter
+or digit, at most 63 characters. `localhost`, `ip6-localhost` and
+`ip6-loopback` name loopback inside every container and are not service names.
+
+Renaming a deployment declaration names a different service, with its own
+hostname, reference target and volume names. The service deployed under the
+earlier name, and its data, stay in the project.
 
 ## File version
 
@@ -47,10 +53,9 @@ field added to the format leaves it as it is.
 
 ## Workspaces and packages
 
-A workspace owns its containing directory and subtree. Its root resources
-and each included directory's `uniac.yaml` contribute to one local project.
-A directory containing `uniac.yaml` is a **package**; the root's resources
-have their own package scope.
+A directory containing `uniac.yaml` is a **package**. A workspace owns its
+containing directory and subtree, and combines its root's `resources` and each
+included directory's `uniac.yaml` into one project.
 
 ```yaml
 version: 1
@@ -70,80 +75,19 @@ workspace:
 
 Paths are relative to the workspace root and must name directories below it.
 Missing manifests, duplicate canonical directories, paths escaping the root,
-globs, and nested workspaces are rejected. Inclusion loads exactly the listed
-manifests. Root-local `resources` can accompany `workspace` directly.
-
-A manifest outside any workspace owns a standalone project. Inside a
-workspace, every manifest below the root is listed in `includes`.
+globs and nested workspaces are rejected, and every manifest below the root is
+listed in `includes`. A manifest outside any workspace owns a standalone
+project.
 
 Resource names, `from` lookups and environment references are local to each
-package: a reference addresses the services declared in its own package, and
-the root's resources form their own package. Different packages may reuse
-definition names; service names are unique across the project.
+package, and the root's `resources` form a package of their own. Different
+packages may reuse definition names; service names and route names are unique
+across the project.
 
-## Definitions and deployments
-
-`type: service` and `type: singleton` create reusable **service definitions**
-for stateless and singleton execution. A definition holds the OCI image or
-Dockerfile build source, environment, startup command, size, and storage
-needs. The image platform is `linux/amd64`.
-A deployment declaration turns it into a running service. Complete field
-contracts are in [Service](/resources/service) and [Volume](/resources/volume).
-
-A `type: deployment` resource **instantiates** one definition as a service.
-The declaration's name is the service's name: its identity in the target
-project and its private hostname. Several declarations can instantiate the
-same definition, each as its own service.
-
-| Field | Required | Meaning |
-|---|---|---|
-| `from` | Yes | Name of a `service` or `singleton` definition in this file. |
-| `replicas` | No | Running container count: an integer from 0 to 4 for a `service` definition, 0 or 1 for a `singleton`. Omitted or `null`, the service keeps its current count, and a new service runs one. |
-| `public_ports` | No | [Public endpoint declarations](/resources/service#public-endpoints): the service's whole public exposure. Omitted, `null` or `[]`, the service has none. |
-
-The service's replicas are the containers running it;
-[deployment versions](/resources/service#runtime-and-deployment-versions)
-describes how a deployment applies a changed count: in place on the newest
-version, or with the new version another image makes. A definition and a
-deployment declaration in the same file have different names. Renaming a
-declaration names a different service, with its own hostname, reference
-target and volume names; the service deployed under the earlier name, and its
-data, stay in the project.
-
-Deploying a project includes every deployment declaration in its root and
-included packages. Each resulting service has its own deployment versions.
-The target project's identity is supplied separately from this file.
-
-## Routes
-
-A `type: route` resource serves a service's HTTP at a domain the account has
-and names under it. The domain belongs to the account, not to the
-composition: [Domains and routes](/resources/domain) describes how an
-account holds a domain, and a route's lifecycle.
-
-```yaml
-storefront:
-  type: route
-  domain: example.com
-  hostnames: [example.com, www.example.com]
-  service: web
-  port: 8080
-```
-
-| `route` field | Required | Meaning |
-|---|---|---|
-| `domain` | Yes | A domain the account has, whose hostnames the route serves, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
-| `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each `domain` or a name under it, such as `example.com` and `app.example.com`; a wildcard is rejected. |
-| `service` | Yes | A service name of the project: the name of a deployment declaration in any of its packages. |
-| `port` | Yes | Integer port, 1 to 65535: the service's listen port. |
-| `purge_on_deploy` | No | Boolean, `true` when absent: whether the edge's cache drops what it holds of the hostnames once a new version of the service, or a change in place to its start command, variables, size or volume, replaces its instances. A route that sets it `false` is still [purged](/resources/domain#purge) on request and when it comes to serve another service. |
-
-A route's resource name is its name in the project, so route names are
-unique across the project's packages, as service names are.
-
-Deploying the project applies its routes beside its services: it creates
-each declared route or updates it to the declaration. Removing a declaration
-deletes nothing.
+Deploying a project includes every deployment declaration and route of its
+root and included packages, and removing a declaration
+[deletes nothing](/#project-lifetime). The project it deploys to is selected
+outside this file.
 
 ## Example composition
 
@@ -179,51 +123,44 @@ resources:
     public_ports: []
 ```
 
-The `api` declaration instantiates `api_definition` as the service `api`,
-running two replicas; `cache` instantiates `cache_definition` as the service
-`cache`. Both services are included in the project deployment. The API can
-reference `cache` because both declarations belong to this package.
-
-The reference names the `cache` service, which gives its volume the
-project-scoped name `cache.data`. The API is publicly exposed; Redis is
-reachable within the project's private network.
-
-[Environment and references](/resources/service#environment-and-references) explains
-resolution between services in the same package.
+The project gets two services. `api` runs two replicas and is public over
+HTTP; `cache` has no public endpoint, and is reached within the project's
+private network. The [reference](/resources/service#references)
+`${{cache.host}}` names the service, not its definition, and so does the
+volume's project-scoped name, `cache.data`.
 
 ## Validation
 
 Local validation checks ownership, included manifests, each file's version
-and schema, resource names, deployment declarations, replica counts, endpoint ports,
-volume sizes and mount paths, environment variable counts and lengths,
-package-local `from` references, and the shape of each route.
-Composition checks all service and route names,
-build-source paths on disk, composed volume names, reference visibility,
-referenced variables, and ungrounded value-reference cycles. Unknown or cross-package service
-references fail locally. At least one deployment is required to produce a
-deployable description. When a deployment applies routes, the platform
-decides whether the account holds a route's domain, and whether the project
-has a route's service.
+and schema, resource names, deployment declarations, replica counts, endpoint
+ports, volume sizes and mount paths, environment variable counts and lengths,
+`from` references, and the shape of each route. Composition then checks service
+and route names across the project, build-source paths on disk, composed volume
+names, and [environment references](/resources/service#resolution). At least
+one deployment declaration is required to produce a deployable description.
+
+When the deployment applies the description, the platform rejects a service's
+[size](/resources/service#size) outside its range, and decides whether the
+account holds a route's domain and the project has its service. A route can be
+[created before either](/resources/domain#routes).
 
 ## Generated description
 
 The generated description is JSON with `kind: deployable` and a `services`
-array. Each entry contains a service name, normalized source declaration,
-environment templates, and runtime configuration, including a declared
-`replicas` count. The description and its digest cover services; routes
-are applied beside them. The remote project binding lives in
-`.uniac/deploy.json`, and environment values remain templates until
-deployment.
-Build paths are authored relative to the defining manifest's directory and
-normalized relative to the project root in the generated description. Thus
-`build: .` in `api/uniac.yaml` and `jobs/uniac.yaml` describes distinct sources.
+array. Each entry contains a service's name, normalized source declaration,
+environment templates, whose references stay unresolved until deployment, and
+runtime configuration. `image` becomes `container.source.ref` and `build`
+becomes `container.source.build`, with its paths normalized relative to the
+project root and omitted at their defaults, so an all-defaults build is `{}`.
+A `type: singleton` definition adds `kind: singleton`. A volume is one `volume`
+object with its project-scoped name, `size_gb` and `mount_path`. Routes are
+applied beside the description and are not part of it.
 
 The digest identifies that description. Equivalent path spellings, omitted
 build defaults, YAML formatting, and mapping or exposure-list ordering leave it
 unchanged. Reordering workspace includes or moving an identical checkout to
-another absolute path also preserves the digest. A declared `replicas` count
-is part of the description; omitting it and `null` produce the same
-description. A declared `vcpu` or `memory_mib` is part of it too, even at
-its default. An explicit build `target` remains part of the description even
-when it names the Dockerfile's last stage. The digest excludes source-file and
-image contents and remotely resolved environment values.
+another absolute path also preserves the digest. A declared `replicas`,
+`vcpu`, `memory_mib` or build `target` is part of the description even at its
+default; omitting `replicas` and `null` produce the same description. The
+digest excludes source-file and image contents and remotely resolved
+environment values.

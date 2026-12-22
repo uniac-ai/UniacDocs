@@ -3,53 +3,22 @@ title: "Volume"
 description: "A volume is durable storage with a project-scoped identity. Its data and lifetime are independent of the service bound to it."
 ---
 
+## Configuration
 
-A volume is durable storage with a project-scoped identity. Its data and
-lifetime are independent of the service bound to it.
-
-## Required and optional configuration
-
-A singleton service can declare one volume. The declaration requires:
+A singleton service can declare one volume, in its definition's `volumes`
+list. Omitted, `null` or `[]`, the list declares none. The
+[example composition](/composition/yaml#example-composition) has a volume for
+Redis.
 
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | Yes | Local volume name matching `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`. |
-| `size_gb` | Yes | Minimum size in GiB: a number from 1 to 4096 after truncation toward zero. A later deployment that declares more grows the volume, and one that declares less changes nothing, as [Lifecycle](#lifecycle) describes. |
+| `size_gb` | Yes | Minimum size in GiB: a number from 1 to 4096 after truncation toward zero. [Growth](#growth) describes a later deployment that declares another. |
 | `mount_path` | Yes | Absolute path other than `/`, with no `.` or `..` segments, repeated slashes, or trailing slash, outside `/proc`, `/sys` and `/dev`, and other than `/etc/resolv.conf`. |
 
 The resulting project-scoped name is `<service>.<name>`, up to 127
 characters, where `<service>` is the name of the deployment declaration that
 instantiates the definition.
-
-## YAML composition example
-
-In [YAML composition](/composition/yaml), a volume declaration is a
-mapping with `name`, `size_gb`, and `mount_path` inside the service definition's
-optional `volumes` list. Omitting `volumes`, setting it to `null`, or using
-`[]` declares no volume.
-
-The singleton `cache` service mounts `cache.data` at `/data`. Redis writes its
-append-only persistence files there, and the volume retains them across
-container replacement.
-
-```yaml
-version: 1
-resources:
-  cache-code:
-    type: singleton
-    image: redis:7-alpine
-    start_command: redis-server --appendonly yes
-    volumes:
-      - name: data
-        size_gb: 1
-        mount_path: /data
-  cache:
-    type: deployment
-    from: cache-code
-```
-
-In the generated description, the declaration is one `volume` object with
-the scoped name, `size_gb`, and `mount_path`.
 
 ## Lifecycle
 
@@ -57,40 +26,35 @@ Declaring a new volume name provisions storage and binds the volume to the
 service; declaring an existing volume that no service is bound to binds it.
 A volume is bound to one service at a time. A deployment that keeps the
 volume name reuses its data, including when its mount path changes. A
-deployment that removes the volume declaration unbinds it; deleting the
-service also unbinds its volume and preserves its data.
-
-A declared `size_gb` is a minimum: a deployment raises a volume's requested
-size and never lowers it. The requested size is the volume's size except
-while a growth is pending. A deployment that declares a `size_gb` larger than
-an existing volume's requested size grows the volume while the service runs,
-and the service keeps its version and its instance. The deployment requests the size and
-completes without waiting for it; the volume's storage then grows, and the
-running container sees the added space within seconds, without a restart.
-Until the storage has grown, the growth is pending: the volume's requested
-size is larger than its size. A pending growth is retried until it is made.
-Storage is charged at the volume's size, the grown size from the minute the
-volume shows it.
-
-A deployment that declares a `size_gb` at or below the volume's requested
-size is accepted and changes nothing: the volume keeps its size, a pending
-growth stays pending, and a declaration that differs from the service's
-newest version only in that size is
-[unchanged](/resources/service#runtime-and-deployment-versions). A volume
-never shrinks. A volume whose storage is still being created takes the
-largest size declared for it.
-
-In the dashboard, a volume's window requests a size without a deployment.
-**Grow** takes a size at or above the volume's size. **Withdraw**, offered
-while a growth is pending, requests the volume's own size, which withdraws
-the growth.
-
-A fresh volume contains `lost+found`.
+deployment whose definition no longer lists the volume, and deleting the
+service, unbind the volume and keep its data. A fresh volume contains `lost+found`.
 
 Deleting a volume requires name confirmation and destroys its data; it is
 refused while a service is bound to the volume. The volume is removed once
 its storage is released, and a deployment that declares the name of a
 volume being deleted is refused.
+
+### Growth
+
+A declared `size_gb` is a minimum: a deployment raises a volume's requested
+size and never lowers it, and a volume never shrinks. A declaration at or below
+the requested size changes nothing, and one that differs from the service's
+newest version only in that is
+[unchanged](/resources/service#runtime-and-deployment-versions).
+
+A larger `size_gb` grows the volume while the service runs, and the service
+keeps its version and its instance. The deployment requests the size and
+completes without waiting for it; the volume's storage then grows, and the
+running container sees the added space within seconds. Until then the growth is
+pending: the requested size is larger than the volume's size, and the platform
+retries the growth until it is made. A volume whose storage is still being
+created takes the largest size declared for it. Storage is charged at the
+volume's size, the grown size from the minute the volume shows it.
+
+In the dashboard, a volume's window requests a size without a deployment.
+**Grow** takes a size at or above the volume's size. **Withdraw**, offered
+while a growth is pending, requests the volume's own size, which withdraws
+the growth.
 
 ### States
 

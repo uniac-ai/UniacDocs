@@ -9,89 +9,72 @@ structuredData:
   url: "https://docs.uniac.ai"
 ---
 
-
-Build and run web apps, websites, agents, databases and background workers
-on Uniac, the cloud platform for AI agents.
-
 ## Accounts, projects, and applications
 
-An account can own multiple projects. Each project is a deployment destination
-with its own services, volumes, and private network. Project names are unique
-within an account; the platform also assigns each project a slug.
+An account owns projects and [domains](/resources/domain). Each project is a
+deployment destination with its own services, volumes, routes and private
+network. A project's name is unique within its account, and the platform also
+assigns it a slug.
 
-An application is made up of resources that run together in a target project.
-Its local description belongs to one project root with one remote project
-binding. A standalone description can contain one or several services. A
-workspace combines descriptions from included package directories under the
-same owner and destination. The workspace's optional name describes the local
-system, and the project binding selects the remote project.
+An application's resources run together in one project.
+[Composition in YAML](/composition/yaml) describes them locally, in one
+package directory or in a workspace of several, and the description's root
+directory is bound to the project it deploys to.
 
 ## Services and communication
 
 A project runs an application's services as containers on a private network,
-with public HTTP and TCP endpoints and persistent volumes. Services represent
-the application's microservices. Each service has an identity within its
-project, which other services address on the private network. Each running
-copy, or **replica**, is a container running the application's OCI image. The
-service identity stays the same as its replicas change. A public endpoint
-allows clients outside the project to reach a service.
+with public HTTP and TCP endpoints and persistent volumes. Each
+[service](/resources/service) has an identity within its project, which other
+services address on the private network. Its running copies, or **replicas**,
+are containers of the service's image, and the identity stays the same as they
+change.
 
-A stateless service can run multiple interchangeable replicas behind that
-identity. Connections may reach different replicas, and each replica keeps
-its own memory and local files. Services that need shared or persistent state
-communicate with the component holding it.
+A **stateless** service can run several interchangeable replicas. Connections
+may reach different replicas, and each keeps its own memory and local files,
+so shared or persistent state belongs to a component that holds it.
 
-## Singleton services and volumes
-
-A singleton service runs at most one replica at a time: during replacement,
-the previous replica stops before its successor starts, which gives the
-service's volume a single writer. Both service kinds keep their network
-identity across replacement.
-
-A volume supplies durable storage that survives replacement of the container
-using it. A singleton service can be bound to a volume, and data that must
-outlive a replica is written to its mount. The volume has its own identity and
-lifetime within the project, and its data stays when it is unbound or its
-service is deleted.
+A **singleton** service runs at most one replica at a time. It can be bound to
+a [volume](/resources/volume), durable storage that then has a single writer.
+The volume has its own identity and lifetime within the project, and keeps its
+data when a replica is replaced, when it is unbound and when its service is
+deleted.
 
 For example, an application can have a stateless API and a singleton database.
-The API's replicas reach the database through its service identity; the
-database's replica stores persistent data on its volume. Public clients need
-an endpoint for the API, while the database can remain private.
+The API's replicas reach the database through its service identity, and the
+database's replica stores its data on a volume. Public clients need an
+endpoint for the API, while the database can remain private.
 
-## Domains and routes
+## Definitions and deployments
 
-An account's domains are bought through Uniac or run by the account's own
-DNS provider. Uniac buys a name from its registrar and registers it for one
-year, with Uniac as the registrant: a purchase waits for a person to approve
-its price in the dashboard, and the account's card is charged before the
-domain is registered. A bought domain renews each year while its auto-renew
-is on, and carries the DNS records the account sets on it, for email and for
-proving the domain to other services. Which names are for sale, and at what
-price, is read before buying. A name the account's own DNS runs, such as
-`example.com` or `shop.example.com`, is held by the account its DNS
-delegates to: the account publishes the records Uniac lists at its DNS
-provider.
+The application description holds reusable **service definitions** and the
+**deployment declarations** that
+[instantiate them as services](/resources/service#definitions-and-deployments).
+Deploying the project creates or updates the service of every deployment
+declaration and every declared route.
 
-A project's **route** serves one of its services' HTTP at a domain the
-account holds and names under it, such as `example.com` and `www.example.com`. One
-route holds each hostname, and Uniac sets up each held hostname at its HTTP
-edge with a certificate. The most specific domain covering a hostname
-decides which account's routes hold it. A route is an exposure of its own,
-beside the service's public endpoints.
+## Public access
+
+A service is private to its project until it is given a public address, in
+either of two ways:
+
+- A [public endpoint](/resources/service#public-endpoints) is an address that
+  Uniac issues for the service, for HTTP or raw TCP.
+- A [route](/resources/domain#routes) serves a service's HTTP at hostnames
+  under a domain the account holds, such as `www.example.com`. The account
+  buys the domain through Uniac or runs its DNS at its own provider.
 
 ## Project lifetime
 
-The project keeps its services and routes independently of the application
-description: each stays until it is deleted, including after its declaration
-leaves the description.
+The project keeps its services, volumes and routes independently of the
+application description: each stays until it is deleted, including after its
+declaration leaves the description.
 
 The [dashboard](https://uniac.ai) opens an account's projects and their
-services without a local application description, each project at
-`https://uniac.ai/projects/<name>`. A project's **Settings**
-offers **Delete project**, confirmed by typing its name. Deletion destroys its
-services, endpoints, routes, and every volume and its data, including unbound
-volumes. The account's domains stay.
+services, each project at `https://uniac.ai/projects/<name>`. A project's
+**Settings** offers **Delete project**, confirmed by typing its name. Deletion
+destroys its services, endpoints, routes, and every volume and its data,
+including unbound volumes. The account's domains stay.
 
 ## Usage
 
@@ -99,28 +82,3 @@ The dashboard's **Usage** page shows what the account's usage cost in each
 month: the total, each category (CPU, Memory, Network and Volume) and each
 project. A project opens to its own categories and to its services, each
 with its quantity and cost per category.
-
-## Describing the application
-
-A **composition** describes the resources making up an application and how
-they connect. A **service definition** supplies reusable image and runtime
-configuration. A **deployment declaration** instantiates one definition as a
-service in a target project, and the declaration's name is the service's
-name. A service runs once a declaration instantiates its definition, and
-several declarations can instantiate the same definition. Deploying the
-project creates or updates the service of every deployment declaration in its
-packages. Each service runs the replicas its execution type allows.
-
-Beside its deployments, a composition declares the project's routes, each
-naming a domain the account has. Deploying the project creates or updates
-each declared route.
-
-A package is a directory containing a description. Each package keeps its
-own resource and reference scope: workspace inclusion combines the packages'
-deployments, and each package's definitions and environment references stay
-within that package. Service names are unique across the project.
-
-[Composition in YAML](/composition/yaml) introduces the description file
-and combines these parts in an example. Detailed configuration and lifecycle
-information is available for [Service](/resources/service),
-[Volume](/resources/volume) and [Domains and routes](/resources/domain).

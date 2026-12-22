@@ -1,11 +1,7 @@
 ---
 title: "Uniac CLI"
-description: "The uniac CLI connects a local application composition to a remote project. Its commands prepare descriptions, deploy services, and read live state."
+description: "The commands of the uniac CLI: planning and deploying an application, selecting its project, and reading and changing what runs there."
 ---
-
-
-The `uniac` CLI connects a local application composition to a remote project.
-Its commands prepare descriptions, deploy services, and read live state.
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
@@ -13,10 +9,11 @@ This reference describes release 0.3.46.
 
 ## Invocation
 
-Local directory options default to the current directory. Flags may appear
-before or after a command's positional argument; a surplus argument is a
+`--dir`, and `-C` for `link`, default to the current directory. Flags may
+appear before or after a command's positional argument; a surplus argument is a
 usage error. `uniac -h` lists commands, and a command's `-h` prints its
-usage.
+usage. [Output and errors](/cli/output) describes what each command prints and
+its exit code.
 
 | Invocation | Purpose |
 |---|---|
@@ -36,14 +33,14 @@ usage.
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
-| `uniac domain buy <name>` | Buy a name through Uniac. |
+| `uniac domain buy <name>` | Start the [purchase](/resources/domain#purchase) of a name through Uniac. |
 | `uniac domain add <name>` | Add a name your own DNS provider runs, and print the records to publish there. |
 | `uniac domain search <label> [--page <token>]` | List the names a label can be bought under now, a batch of top-level domains at a time, with their prices. |
 | `uniac domain check <name>` | Check at the registrar whether a name can be bought now, and its prices. |
-| `uniac domain tlds` | List the sold top-level domains and a standard name's prices under each. |
+| `uniac domain tlds` | List the [sold top-level domains](/resources/domain#top-level-domains) in name order, and a standard name's prices under each. |
 | `uniac domain list` | Print the account's domains and where each stands. |
 | `uniac domain retry <name>` | Start a new purchase of a domain whose purchase failed. |
-| `uniac domain auto-renew <name> on\|off` | Turn an active domain's yearly renewal on or off. |
+| `uniac domain auto-renew <name> on\|off` | Turn an active domain's [yearly renewal](/resources/domain#renewal) on or off. |
 | `uniac domain delete <name> [--silent]` | Delete a domain. |
 | `uniac domain records <name>` | Print a bought domain's DNS records. |
 | `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a bought domain. |
@@ -56,47 +53,45 @@ usage.
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
 `--version` and `-v` are aliases for `version`.
-[Output](/cli/output) describes result formats, progress and exit codes.
 
 ## Local initialization
 
 `init` runs offline and writes `version: 1` and a prebuilt-image service definition named
 `<name>-definition` and a private deployment declaration `<name>` that
-instantiates it; `public_ports` on the declaration adds an endpoint. It prompts
-for the service name, previews the file and asks for confirmation;
-end-of-input accepts the defaults. The default name comes from
-the directory name, with `app` as the fallback. `init` stops when the
-directory already has a `uniac.yaml`.
-
-`npm create @uniac@latest` invokes `uniac init` through the `@uniac/create`
-package. Initialization is local: it writes `uniac.yaml` and leaves the remote
-account unchanged.
+instantiates it. It prompts for the service name, previews the file and asks
+for confirmation; end-of-input accepts the defaults. The default name comes
+from the directory name, with `app` as the fallback. `init` stops when the
+directory already has a `uniac.yaml`. `npm create @uniac@latest` runs
+`uniac init` through the `@uniac/create` package.
 
 ## Local project ownership
 
-`plan`, `deploy`, `link`, `status`, `logs`, `exec` and `env` resolve the owning
-local project from their starting directory. A containing [workspace](/composition/yaml#workspaces-and-packages)
-owns its included packages. Without a workspace, the nearest ancestor
+The commands that work on a local project find it from their starting
+directory: `plan`, `deploy`, `link`, `status`, `logs`, `exec`, `env`, the
+`route` commands, `service delete` and `volume delete`. A containing
+[workspace](/composition/yaml#workspaces-and-packages) owns its included
+packages, so starting from a member or its subdirectory selects the same
+project as starting from the root. Without a workspace, the nearest ancestor
 `uniac.yaml` owns the standalone project. Above that project, only a
 `uniac.yaml` that declares `workspace` can contain it; discovery reads the
-others' top-level keys alone. Starting from a member or its subdirectory
-selects the same project as starting from the root.
+others' top-level keys alone.
 
-All seven commands validate manifest structure and workspace membership.
-An unlisted manifest below a workspace and a nested workspace are errors.
-`link`, `status`, `logs`, `exec` and `env` need only a valid description; deployable workloads,
-buildable sources and Docker are requirements of `deploy`.
+These commands validate manifest structure and workspace membership: an
+unlisted manifest below a workspace and a nested workspace are errors.
+Deployable workloads and buildable sources are requirements of `plan` and
+`deploy`, and Docker of `deploy` alone.
 
 ## Project selection
 
 Deployment addresses an existing
 [remote project](/#accounts-projects-and-applications).
-`project create <name>` creates one on the authenticated account and prints
-its name and assigned slug. It is non-interactive, works from any directory,
-and changes only the remote account. The name must match
-`^[a-z][a-z0-9-]{0,62}$`. Project creation, deletion and linking use the
-platform selected by `UNIAC_PLATFORM_URL`, whose default and credential
-selection are described in [Authentication](/cli/authentication).
+`project create <name>` creates one and prints its name and assigned slug,
+without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
+
+`project create`, `project delete`, `usage`, and the `domain` and `approval`
+commands act on the account: they work from any directory, on the platform
+that `UNIAC_PLATFORM_URL` selects. [Authentication](/cli/authentication)
+describes that selection and the credential each command uses.
 
 `link` resolves the local project first. An exact project slug or a uniquely
 matching name selects the project directly. Without an argument, `link` opens
@@ -116,13 +111,13 @@ Linking writes or replaces `.uniac/deploy.json` at the owning project root:
 All workspace packages share the root's binding; a binding file in a member or
 on the path below the root is an error, even when it matches the root binding.
 Relinking from any member changes the owner's binding for subsequent
-operations. Each operation captures its destination when it starts, so a
-concurrent relink applies to later operations. Relinking changes where later
-commands deploy; remote services stay where they are.
+operations; remote services stay where they are. Each operation captures its
+destination when it starts, so a concurrent relink applies to later
+operations.
 
-`deploy`, `status`, `logs`, `exec`, `env`, `route list`, `route purge`, `route delete` and the
-[service and volume deletes](#deleting-services-volumes-and-projects)
-select their destination as follows:
+The commands that act on the linked project (`deploy`, `status`, `logs`,
+`exec`, `env`, the `route` commands, `service delete` and `volume delete`)
+select it as follows:
 
 - A nonempty `UNIAC_PROJECT_URL` names a project by its gateway URL or slug,
   in place of the binding, and the platform origin comes from
@@ -134,29 +129,20 @@ select their destination as follows:
   binding without `platform_url` uses the selected default platform; one
   without `gateway_url` derives the gateway from its slug.
 - Without a binding or override, `deploy` opens the project picker and saves
-  the selected binding; `status`, `logs`, `exec`, `env`, the route commands and the
-  service and volume deletes report that the project is not linked.
-
-`status` reads the project that the binding or `UNIAC_PROJECT_URL` names.
-It reads every service in the project, including services missing
-from the local description; whole-project status also reads volumes.
+  the selected binding; the others report that the project is not linked.
 
 ## Planning and deployment
 
-`plan` and `deploy` collect every deployment declaration in the resolved
-project's root and included packages, so they always cover the whole project.
-Planning requires at least one deployment declaration, and each service comes
-from one declaration.
+`plan` and `deploy` always cover the whole project: every deployment
+declaration and route of its root and included packages.
 
 `plan` performs [description validation](/composition/yaml#validation)
-locally and needs no Docker. It composes the complete graph and checks that
-its build paths exist; image builds happen in `deploy`. Its text preview
-lists the declared routes with the deployments. For a project with routes,
-it reads the account's domains, with the platform and credentials of
-`project create`, and names each domain a route names that the account does
-not have; when it cannot read them, it says so and prints the rest. `--full`
-expands the text preview; `--json` returns the generated description, as
-specified in [Output](/cli/output#plan-output).
+locally and needs no Docker. For a project with routes, it reads the account's
+domains, with the platform and credentials of `project create`, and names each
+domain a route names that the account does not have; when it cannot read them,
+it says so and prints the rest. `--full` expands the text preview; `--json`
+returns the generated description, as [Plan output](/cli/output#plan-output)
+specifies.
 
 The CLI reads [version 1](/composition/yaml#file-version) of `uniac.yaml`, and
 checks each file's version before the rest of the file. A file of another
@@ -167,19 +153,15 @@ A file without `version` is read as version 1, and `plan` and `deploy` write
 one line on stderr that names every such file of the project and the line to
 add to it.
 
-`deploy` repeats this planning before authentication or remote activity.
-Single-service and multi-service projects use the same deployment path.
-
-Deployment additionally requires credentials for the target project's
-platform, a reachable local Docker daemon for either `image:` or `build:`,
-and release 0.3.43 or later of the CLI, whose image uploads the platform
-takes. An [earlier release's upload](/cli/output#errors-and-exit-codes) is
-a push failure.
-Before Docker or image work, deployment checks the credential with the
+`deploy` repeats this planning before authentication or remote activity. It
+additionally requires credentials for the target project's platform, a
+reachable local Docker daemon for either `image:` or `build:`, and release
+0.3.43 or later of the CLI, whose image uploads the platform takes. An
+[earlier release's upload](/cli/output#errors-and-exit-codes) is a push
+failure. Before Docker or image work, deployment checks the credential with the
 platform. It looks up the project's slug and requires the returned name, slug
 and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
-names in the account-level project listing. A saved binding is optional
-because deployment can select an existing project interactively.
+names in the account-level project listing.
 
 A project that declares [routes](/resources/domain#routes) has them
 applied after the project check and before image work. Deployment first
@@ -188,31 +170,21 @@ checks that the platform serves routes on the project, and exits
 route is created when the project does not have it, updated when its
 configuration differs, and otherwise left alone, and a route whose domain
 the account does not have names that domain with the commands that add it.
-Removing a declaration deletes nothing. A refusal stops the deployment
-before image work, and the routes applied before it stay. Deployment waits
-on no hostname: after the release, it reads each declared route again and
-reports where each stands, as
-[Output](/cli/output#domains-routes-and-approvals) shows.
+A refusal stops the deployment before image work, and the routes applied
+before it stay. Deployment waits on no hostname: after the release, it reads
+each declared route again and
+[reports](/cli/output#domains-routes-and-approvals) where each stands.
 
-For [service sources](/resources/service#required-and-optional-configuration), deployment pulls
-prebuilt images using local Docker credentials or builds from the current
-working tree. Both target `linux/amd64`. The build context's `.dockerignore`
-filters its input. Builds run on every deployment and use Docker's layer
-cache. The resulting
-image is pushed to the project's repository at the platform's image registry,
+For each service's [source](/resources/service#service-definition), deployment
+pulls the prebuilt image using local Docker credentials or builds from the
+current working tree. The build context's `.dockerignore` filters its input.
+Builds run on every deployment and use Docker's layer cache, and within one
+run, services sharing a source and target platform share image work. Dockerfile
+syntax, missing build stages, failing build commands, image pulls and daemon
+availability are checked during this work. The resulting image is pushed to the
+project's repository at the platform's image registry,
 `registry.uniac.ai/<project slug>:<service>` on the default platform, and
-registered by its digest with the service description. Sources remain relative to their defining package. Within one
-run, services sharing a source and target platform share image work;
-different packages' `build: .` sources remain distinct.
-
-Missing build directories or Dockerfiles fail during local planning.
-Dockerfile syntax, missing build stages, failing build commands, image pulls
-and daemon availability are checked during image work. Planning checks the
-endpoint, environment variable and volume limits that the
-[service](/resources/service),
-[exposure](/resources/service#networking-and-endpoints) and
-[storage](/resources/volume) pages state, and the platform applies those
-pages' constraints when the deployment is submitted.
+registered by its digest with the service description.
 
 All service images are checked before the first push. Each run submits every
 declared service, which the platform compares with the service's newest
@@ -225,18 +197,20 @@ between them are registered together before the CLI waits for any of them.
 Services that reference each other in a cycle are registered together, and
 each resolves the others against their newest versions at that moment.
 
-When registration returns a task ID and the initial task read succeeds, the
-CLI polls every two seconds until the task finishes, when the deployment
+When registration returns a task ID, the CLI reads that task every two seconds
+until it finishes, when the deployment
 [succeeds](/resources/service#runtime-and-deployment-versions) or a newer one
-supersedes it, or a five-minute observation deadline passes. Authentication or
-access denial fails the command. In other cases, the report shows the accepted
-registration without an observed state.
+supersedes it, or a five-minute observation deadline passes. When the first
+read fails, the report shows the accepted registration without an observed
+state, unless access is denied, which fails the command. A later read that
+fails always does, with the [code](/cli/output#errors-and-exit-codes) of its
+failure.
 
 Failure, interruption or the observation deadline stops new local work and
 returns partial results: when a deployment does not settle, the services
-registered after it are not attempted. Deployments the platform accepted continue, each on its own. An
-interrupted or lost registration response leaves acceptance unconfirmed. A
-later deploy is a new, independent operation.
+registered after it are not attempted. Deployments the platform accepted
+continue, each on its own. An interrupted or lost registration response leaves
+acceptance unconfirmed. A later deploy is a new, independent operation.
 
 After a release attempt, including a partial failure, the CLI writes a local
 record of image digests, submission outcomes and receipts under
@@ -281,15 +255,11 @@ Each instance being read holds one open read. An account can hold 10 open
 reads and an instance 4; a read beyond either fails with `deploy_failed`,
 and its message names the limit it reached.
 
-`logs` selects the project as `status` does and uses its platform's
-credentials.
-
 ## Running a command
 
 `exec <service> -- <command> [<arg>...]` runs one command in a running
-instance of the service, as an [exec](/resources/service#exec), and prints
-what the command writes to stdout on stdout and to stderr on stderr, as it
-arrives. Everything after `--` is the command's argument list, with no shell
+instance of the service, as an [exec](/resources/service#exec), whose limits
+apply. Everything after `--` is the command's argument list, with no shell
 added; `-- sh -c '<script>'` runs a shell the image has. An argument must be
 valid UTF-8.
 
@@ -299,54 +269,26 @@ valid UTF-8.
 | `-i` | Sends the CLI's standard input to the command, read to its end, at most 1 MiB. |
 | `-t` | Runs the command in a terminal, as [In a terminal](#in-a-terminal) describes. It requires `-i`; `-it` gives both. |
 
-Without `-t`, the platform stops the command 120 seconds after it starts.
-
 A service with one instance runs the command there. A service with several
 needs `--instance`; without it, `exec` runs nothing, and its message lists
 the instances by their [short forms](/cli/output#log-output). A service
-without instances fails the same way. Each `exec` runs its command once, and
-running `exec` again runs the command again.
+without instances fails the same way.
 
-`exec` exits with the command's exit code. For its own outcomes it uses the
-codes `docker exec` uses. A command can exit with the same codes, so each of
-these outcomes except an interruption also writes on stderr, as
-[Output](/cli/output#exec-output) shows:
-
-| Exit | Condition |
-|---|---|
-| 125 | The CLI or the platform failed, such as an invalid invocation, a project that is not linked, a missing or rejected credential, a description error, no instance chosen, standard input over 1 MiB, a refused exec, a stream that ended before the command's outcome, a process that could not be started, or an outcome whose exit status the platform did not observe. |
-| 126 | The program is not executable. |
-| 127 | The program was not found: it is not on the container's `PATH`, its path names no file, or the interpreter its `#!` line names is missing. |
-| 130 | The CLI received SIGINT, as from Ctrl-C, or SIGTERM. Either ends the exec, and the platform stops the command's own process. |
-
-An exec is refused when the instance's container is not running, and its
-message names the instance's state; when the account holds 4 open execs or
-the instance 2, and its message names the limit; and when the platform
-cannot run it at the moment. That last refusal can follow a command that
-started and was stopped, so run a command that changes data again only once
-you know it did not run.
-
-`exec` selects the project as `status` does and uses its platform's
-credentials.
+`exec` passes on the command's output and exit code, and
+[Exec output](/cli/output#exec-output) gives the codes and messages of its
+own. When the platform refuses an exec, the message names the instance's state
+or the limit it reached. When the platform could not run it at the moment, the
+command may have started and been stopped, so run a command that changes data
+again only once you know it did not run.
 
 ### In a terminal
 
 `exec -it <service> -- <command> [<arg>...]` runs the command in a
 [terminal](/resources/service#terminal) connected to the CLI's own, such as
-`-- sh` for a shell. It requires a terminal on the CLI's standard input, and
-the command's arguments together hold at most 512 bytes as UTF-8. The CLI's
-terminal is in raw mode once its connection to the platform is open, so
+`-- sh` for a shell. It requires a terminal on the CLI's standard input. The
+CLI's terminal is in raw mode once its connection to the platform is open, so
 every key reaches the program, Ctrl-C included, and the terminal's size
-follows the CLI's window. The terminal ends when the program exits, after 15 minutes
-without input, or at 1 hour.
-
-`exec -it` exits with the program's exit code, and otherwise with the codes
-above: 125 also covers `-t` without `-i` or without a terminal on standard
-input, a command over 512 bytes, a refused terminal, and a connection that
-closed before the terminal ended; 130 is SIGINT or SIGTERM sent to the CLI
-itself. An end other than the program's own exit writes one line on stderr,
-as [Output](/cli/output#exec-output) shows. A terminal is refused as an exec
-is, with its own caps of 4 open terminals per account and 2 per instance.
+follows the CLI's window.
 
 ## Reading and changing variables
 
@@ -359,150 +301,79 @@ whose deployment is in progress.
 `env set <service> NAME=value [NAME=value...]` adds or replaces variables, and
 `env unset <service> NAME [NAME...]` removes them. A value is everything after
 the first `=`, and can be empty. Either command changes
-[that version in place](/resources/service#environment-and-references),
-which keeps its version number and replaces its instances, and follows the
-change as `deploy` does, for up to five minutes. It builds and uploads no
-image and leaves `uniac.yaml` as it is. A change that leaves the variables
-as they are changes nothing.
+[that version in place](/resources/service#environment-and-references) and
+follows the change as `deploy` does, for up to five minutes. It builds and
+uploads no image and leaves `uniac.yaml` as it is. A change that leaves the
+variables as they are changes nothing.
 
 When the service gets a newer version between the command's read and its
 change, the platform refuses the change and the command exits
 `deploy_failed`. Running it again makes the change on the newer version.
 
-`env` selects the project as `status` does and uses its platform's
-credentials.
-
 ## Domains, routes and approvals
 
-`domain search <label>` reads a batch of the label's
-[offers](/resources/domain#offers), 50 sold top-level domains at a time,
-and prints the names that can be bought now, one line per name with its
-prices, then a count. While more top-level domains remain, its last line is
-the command for the next batch, `uniac domain search <label> --page
-<token>`. `domain check <name>` reads one name's offer at the registrar,
-`available` or `unavailable` with its reason, at the name's own one-year
-price and today's renewal price.
-`domain tlds` prints the [sold top-level domains](/resources/domain#top-level-domains)
-in name order, each with a standard name's prices.
+Beyond the purpose that the [invocation table](#invocation) gives:
 
-`domain buy <name>` starts the [purchase](/resources/domain#purchase) of a
-name, reads it again for up to 90 seconds until its price is read, and
-prints its block: the price, and that a person approves the purchase from
-the bell in the dashboard. `domain add <name>` adds a name the account's own
-DNS runs as an [external domain](/resources/domain#a-domain-your-own-dns-runs),
-reads it again for up to 90 seconds until Uniac's edge lists its records,
-and prints its block with each record to publish at the DNS provider.
+| Command | Behavior |
+|---|---|
+| `domain search <label>` | Prints the names of one batch of the label's [offers](/resources/domain#offers) that can be bought now, with their prices, and a count. While more top-level domains remain, its last line is the command for the next batch, with its `--page <token>`. |
+| `domain buy <name>` | Starts the [purchase](/resources/domain#purchase), reads it again for up to 90 seconds until its price is read, and prints it. A person approves it in the dashboard. |
+| `domain add <name>` | Adds an [external domain](/resources/domain#a-domain-your-own-dns-runs), reads it again for up to 90 seconds until Uniac's edge lists its records, and prints each record to publish. |
+| `domain list` | Prints the domains in name order, an external domain's records included. |
+| `domain records <name>` | Prints the records in the order they were added, each with its id. For an external domain, whose records are at its DNS provider, it says so and exits `deploy_failed`. |
+| `domain record-add` | Takes a `<type>` of `MX`, `TXT` or `CNAME` in any case. `--priority` gives an `MX` record's priority. |
+| `route list` | Prints the routes in name order, each public endpoint's included, with each hostname's [phase](/resources/domain#hostnames) and whether a purge of it is pending. |
+| `route purge <name>` | Asks for the [purge](/resources/domain#purge) and returns at once. `route list` shows when it is done. |
+| `approval list` | Prints the approvals newest first: what each allows, the requester's summary, and whether a person approved or declined it. `--phase` takes `pending`, `approved` or `declined`. |
 
-`domain list` prints the account's [domains](/resources/domain#domains) in
-name order: where each purchase or holding stands, its price or expiry, when
-it was registered, and the next step; an external domain's block lists its
-records to publish. `domain retry <name>` starts a new
-purchase of a domain whose purchase failed, which waits for a person's
-approval again. `domain auto-renew <name> on|off` turns an active domain's
-[renewal](/resources/domain#renewal) on or off. `domain delete <name>`
-[deletes a domain](/resources/domain#deleting-a-domain): an external one in
-any phase, and a bought one with its DNS records. In a terminal it names
-the domain's phase and asks for its typed name, and `--silent` and the
-absence of a terminal behave as for the
-[other deletes](#deleting-services-volumes-and-projects).
-
-`domain records <name>` prints a bought domain's
-[DNS records](/resources/domain#dns-records) in the order they were added,
-each with its id; for an external domain, whose records are at its DNS
-provider, it says so and exits `deploy_failed`. `domain record-add <name> <type>
-<host> <value>` adds a record to a bought domain; `<type>` is `MX`, `TXT` or `CNAME` in any case, and `--priority`
-gives an `MX` record's priority. `domain record-remove <name> <id>` removes
-the record with that id from the domain; in a terminal it names the record
-and asks for the domain's typed name, and `--silent` and the absence of a
-terminal behave as for the other deletes. The `domain` commands work from
-any directory and use the platform and credentials of `project create`.
-
-`route list` prints the linked project's [routes](/resources/domain#routes),
-each public endpoint's included, in name order: each route's domain where it
-has one, service and port, and each hostname's
-[phase](/resources/domain#hostnames), with `; purge pending` while a
-[purge](/resources/domain#purge) of it is pending. `route purge <name>`
-purges what the edge's cache holds of each hostname the route holds and
-prints the route; it returns at once. Each such hostname reads
-`purge pending` until the cache holds nothing of it from before the purge,
-which `route list` shows. `route delete <name>` deletes a route
-at once: its hostnames stop being served. In a terminal it names the
-hostnames that stop being served and asks for the route's typed name;
-`--silent` and the absence of a terminal behave as for the
-[other deletes](#deleting-services-volumes-and-projects). Removing a route
-from `uniac.yaml` deletes nothing, and a deployment that still declares it
-creates it again. A public endpoint's route is changed or removed through the
-service's `public_ports`; `route purge` and `route delete` are for routes on
-the account's domains.
-
-`approval list` prints the account's approvals, newest first: what each
-allows, the requester's summary, and whether a person approved or declined
-it. `--phase` takes `pending`, `approved` or `declined` and prints only that
-phase. A person approves or declines each in the dashboard, from its bell or
-its [Approvals page](/resources/domain#purchase); the CLI reads approvals. `approval list` works
-from any directory and uses the platform and credentials of `project create`.
+`route purge` and `route delete` are for routes on the account's domains. A
+public endpoint's route is changed or removed through the service's
+`public_ports`.
 
 Each of these commands first checks that the platform serves its operation,
 and exits `deploy_failed` when it does not. A refusal, such as a retry of a
 domain whose purchase did not fail, a deletion of an active domain or an
 offer read past the account's registrar lookups, prints the platform's
-reason and exits `deploy_failed`. [Output](/cli/output#domains-routes-and-approvals) describes
-their reports.
+reason and exits `deploy_failed`.
 
-## Deleting services, volumes and projects
+## Deleting
 
-`service delete <name>` deletes a service of the linked project, with the
-effects in [Dashboard and removal](/resources/service#dashboard-and-removal):
-a volume bound to it is unbound and keeps its data.
+| Command | Effects |
+|---|---|
+| `service delete <name>` | [Dashboard and removal](/resources/service#dashboard-and-removal). A volume bound to the service keeps its data. |
+| `volume delete <name>` | [Volume lifecycle](/resources/volume#lifecycle). `<name>` is the full name that `status` lists, `<service>.<volume>`. |
+| `project delete <name>` | [Project lifetime](/#project-lifetime). Everything in the project is destroyed, every volume's data included. |
+| `route delete <name>` | [Route lifecycle](/resources/domain#route-lifecycle). A deployment that still declares the route creates it again. |
+| `domain delete <name>` | [Deleting a domain](/resources/domain#deleting-a-domain). |
+| `domain record-remove <name> <id>` | [DNS records](/resources/domain#dns-records). |
 
-`volume delete <name>` deletes a volume and its data, with the effects in
-[Volume lifecycle](/resources/volume#lifecycle): a volume a service is bound
-to is refused. `<name>` is the volume's full name as `status` lists it,
-`<service>.<volume>`.
+In a terminal, each command shows what it deletes and asks for its typed name,
+or for a record, its domain's; any other answer deletes nothing and exits 2.
+`--silent` skips the question and changes nothing else. Without a terminal on
+standard input, `--silent` is required, and the command exits 2 before any
+network call.
 
-`project delete <name>` deletes a project of the authenticated account, with
-the effects in [Project lifetime](/#project-lifetime): its services,
-endpoints, and every volume and its data, including unbound volumes. Like
-`project create`, it works from any directory.
-
-`service delete` and `volume delete` then poll every two seconds until what
-they delete is gone, up to a five-minute deadline, then exit `pending`; the
+`service delete` and `volume delete` poll every two seconds until what they
+delete is gone, up to a five-minute deadline, then exit `pending`; the
 deletion continues after the deadline or an interruption. A service already
 `terminating` or a volume already `deleting` is awaited without the question
-below or a new deletion.
+or a new deletion.
 
 `project delete` returns once the platform accepts the deletion. The platform
-then removes the project's services, endpoints and volumes, and
-`project create` accepts the name again once it has. A repeated
-`project delete` finds no project of that name and exits `deploy_failed`. A
-directory linked to the deleted project keeps its binding; `deploy`, `status`
-and the service and volume deletes there exit `not_linked` until `link`
+then removes the project's contents, and `project create` accepts the name
+again once it has. A repeated `project delete` finds no project of that name
+and exits `deploy_failed`. A directory linked to the deleted project keeps its
+binding, and the commands that act on it exit `not_linked` until `link`
 selects another project.
-
-In a terminal, the three commands show what they delete and ask for its
-typed name; any other answer deletes nothing and exits 2. `--silent` skips
-the question and changes nothing else. Without a terminal on standard input,
-`--silent` is required, and the command exits 2 before any network call.
-`service delete` and `volume delete` select the project as `status` does and
-use its platform's credentials; `project delete` uses the platform and
-credentials of `project create`. [Output](/cli/output#deletion-output)
-describes their results.
 
 ## Reading usage
 
-`usage` prints what the account's usage cost in a month, the figures the
-dashboard's [Usage](/#usage) page shows. Without options it reads the
-current month so far: the month, the time its figures run through, and its
-total; each category with its quantity and cost, in the order CPU, Memory,
-Network and Volume; and each project's cost, largest first. A project whose
-cost rounds to $0.00 is left out, and the projects the account no longer has
-are summed into one `Deleted projects (<n>)` line, last.
+`usage` prints what the account's usage cost in the current month so far, the
+figures the dashboard's [Usage](/#usage) page shows.
 
 | Option | Effect |
 |---|---|
 | `--month <YYYY-MM>` | Reads that month instead of the current one: one of the account's 24 most recent months, from the month it was created. |
-| `--project <name>` | Prints that project's cost and categories, then a row per service with usage in the month, in the project's order: its quantity and cost in each category, and its total. Usage tied to no service and the services the project no longer has are summed into one `Deleted services` row, last. |
+| `--project <name>` | Prints that project's cost and categories, then a row per service with usage in the month. |
 
-`usage` changes nothing. Like `project create`, it works from any directory
-and uses that command's platform and credentials.
-[Output](/cli/output#usage-output) describes the report.
+[Usage output](/cli/output#usage-output) describes the report.

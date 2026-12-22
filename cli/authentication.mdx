@@ -1,12 +1,7 @@
 ---
 title: "Authentication"
-description: "Uniac credentials belong to an account and a platform. UNIAC_PLATFORM_URL selects the platform API origin for auth login and auth token, with https://api.uniac.ai as the default."
+description: "How the uniac CLI signs in to a platform, stores the session, and selects the credential a command uses."
 ---
-
-
-Uniac credentials belong to an account and a platform. `UNIAC_PLATFORM_URL`
-selects the platform API origin for `auth login` and `auth token`, with
-`https://api.uniac.ai` as the default.
 
 ## Sign-in
 
@@ -14,10 +9,9 @@ selects the platform API origin for `auth login` and `auth token`, with
 uniac auth login [--no-browser] [--manual] [--host <host>]
 ```
 
-`login` obtains a token through browser sign-in, where account creation is
-also available. Sign-in requires user interaction. The CLI prints the sign-in
-URL before opening the browser. Login continues independently of the browser
-helper; the printed URL remains available to open manually.
+`login` signs in through the user's browser, where account creation is also
+available. The CLI prints the sign-in URL, then tries to open it; login
+continues whether or not a browser opens.
 
 | Option | Effect |
 |---|---|
@@ -26,18 +20,18 @@ helper; the printed URL remains available to open manually.
 | `--host <host>` | Select the website serving sign-in, overriding `UNIAC_AUTH_HOST`. |
 
 Without `--manual`, login receives the redirect through a listener on a random
-localhost port and waits up to five minutes. The default platform uses
-`uniac.ai` for sign-in. Another platform takes its sign-in website from
+localhost port and waits up to five minutes. `UNIAC_PLATFORM_URL` selects the
+platform API origin to sign in to, `https://api.uniac.ai` by default, whose
+sign-in website is `uniac.ai`. Another platform takes its sign-in website from
 `--host` or `UNIAC_AUTH_HOST`.
 
-A platform accepts only tokens from its own sign-in website. `login` checks
-the returned token with the platform it signs in to, through the account-level
-project listing. When that platform rejects the token, login fails and the
+`login` checks the returned token with the platform, which accepts only tokens
+from its own sign-in website. When the platform rejects it, login fails and the
 stored session is unchanged. Otherwise login stores the token in
 `~/.uniac/auth.json`, with file permissions `0600`, and reports whether the
 platform accepted it or gave no answer. There is one stored session per
 platform; signing in replaces that platform's session and preserves the
-others. The CLI stores the token as sign-in returns it.
+others.
 
 ## Credential selection and renewal
 
@@ -49,32 +43,18 @@ otherwise the stored session for the platform it addresses:
 | `deploy`, `status`, `logs`, `exec`, `env`, `route`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
 | `project create`, `project delete`, `link`, `usage`, `domain`, `approval` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
 
-An override is used as given. A stored token is usable until 60 seconds
-before its recorded expiry, and deployment needs a usable credential before
-its first network call.
-
-Deployment checks the selected credential with the platform before image
-work and uses that credential throughout the operation. `auth token` reads the
-local sessions only.
-
-A stored token is used until it expires. `uniac auth login` stores the token
-that sign-in returns, with the expiry sign-in sets.
+`UNIAC_ACCESS_TOKEN` is used as given. A stored token is usable until 60
+seconds before the expiry that sign-in set; after it, a new `login` replaces
+the token. Deployment checks the selected credential with the platform before
+image work and uses it throughout the operation.
 
 ## Stored sessions
 
 | Invocation | Result |
 |---|---|
-| `uniac auth status` | Print each stored session's platform, token issuer, identity and expiry time, and whether that platform accepts it; an expired session is listed without a check. Fail when none are stored or a platform rejects its session. |
-| `uniac auth token` | Print the selected credential; fail when none is locally usable. |
-| `uniac auth logout` | Remove all locally stored platform sessions. |
+| `uniac auth status` | Print each stored session's platform, token issuer, identity and expiry time, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` when no platform rejects its session, and fail when none are stored or a platform rejects one. |
+| `uniac auth token` | Print the credential selected for the platform, `UNIAC_ACCESS_TOKEN` included; fail when none is locally usable. |
+| `uniac auth logout` | Remove all stored sessions from this machine. Issued tokens stay valid at the platform until they expire. |
 
-`auth status` checks the stored sessions and prints `Logged in.` when no
-platform rejects its session; commands that use credentials read
-`UNIAC_ACCESS_TOKEN` themselves. Logout removes the stored
-sessions from this machine, and issued tokens stay valid at the platform until
-they expire.
-
-`uniac auth -h` lists subcommands; each subcommand's `-h` prints its usage.
-`status`, `token` and `logout` take no flags or arguments. Help and invalid
-invocations leave sessions unchanged, and `login` and `status` are the
-subcommands that use the network.
+These commands take no flags or arguments. Of the `auth` commands, `login` and
+`status` use the network.

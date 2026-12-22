@@ -1,53 +1,49 @@
 ---
 title: "Service"
-description: "A service is a named application component within a project. Each replica runs a container from an OCI (Open Container Initiative) image, which supplies the application and its runtime dependencies. The image can be supplied directly or built from a Dockerfile. Uniac adds no SDK or runtime dependency to the application."
+description: "A service is a named application component within a project. Each of its replicas runs a container from an OCI image, supplied directly or built from a Dockerfile."
 ---
-
-
-A service is a named application component within a project. Each replica
-runs a container from an OCI (Open Container Initiative) image, which supplies
-the application and its runtime dependencies. The image can be supplied
-directly or built from a Dockerfile. Uniac adds no SDK or runtime dependency
-to the application.
 
 ## Definitions and deployments
 
 A **service definition** supplies reusable image and runtime configuration.
 A **deployment declaration** instantiates it as a service in the target
 project, named by the declaration. Several declarations can instantiate one
-definition, each as its own service. Deploying the project includes the
-service of every deployment declaration.
+definition, each as its own service.
 
-A service's **replicas** are its running containers. Its identity persists
-across replica replacements and deployment versions.
+A service's **replicas** are its running containers. The image supplies the
+application and its runtime dependencies; Uniac adds none of its own. The
+service's identity persists across replica replacements and
+[deployment versions](#runtime-and-deployment-versions).
 
-Stateless services can run multiple container replicas behind the same
-service identity. A singleton service runs at most one replica at a time:
-during replacement, the previous replica stops before its successor starts.
-Data that must outlive a replica is written to a
+A stateless service can run several replicas behind that identity. A singleton
+runs at most one at a time: during replacement, the previous replica stops
+before its successor starts. Data that must outlive a replica is written to a
 [volume](/resources/volume) bound to the service.
 
-## Required and optional configuration
+## Configuration
 
-| Information | Required | Meaning |
+These are the fields of [`uniac.yaml`](/composition/yaml), whose
+[example](/composition/yaml#example-composition) puts them together.
+
+### Service definition
+
+| Field | Required | Meaning |
 |---|---|---|
-| Execution type | Yes | Stateless or singleton. |
-| Container source | Exactly one | An OCI image reference or a Dockerfile build source. The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
-| Environment variables | No | [Environment values and references](#environment-and-references). |
-| Start command | No | Replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime; the image is unchanged. |
-| vCPUs | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
-| Memory | No | 512 to 16384 MiB per container. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
-| Volume | No | [Durable storage](/resources/volume) for a singleton service. |
-| Replica count | No | 0 to 4 for a stateless service, 0 or 1 for a singleton; a new service runs one. [Deployment versions](#runtime-and-deployment-versions) apply it. |
-| Public exposure | No | [Public endpoints](#public-endpoints) declared with the service's deployment. |
+| `type` | Yes | `service` for stateless execution, `singleton` for singleton execution. |
+| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. `image: ""` counts as absent. |
+| `env` | No | Mapping of variable names to string values: [Environment and references](#environment-and-references). |
+| `start_command` | No | A string that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
+| `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
+| `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
+| `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
 
-A start command is split into arguments with shell-style quoting, and its
-first argument is executed directly.
+A `vcpu` or `memory_mib` that is not an integer fails locally; one outside its
+range is rejected at deployment.
 
 ### Build source
 
-A build source identifies the source tree, build context, Dockerfile, and
-target stage. Each setting has a default:
+`build` is a string naming the build root, or an object with these fields. An
+empty string selects the default root; `build: null` is invalid.
 
 | Field | Required | Meaning | Default |
 |---|---|---|---|
@@ -58,15 +54,22 @@ target stage. Each setting has a default:
 
 Paths are relative and checked lexically: `root` must stay within the
 defining package directory, and `context` and `dockerfile` within the root.
-In a workspace, each included manifest keeps its own source directory, and its
-build context stays within that package.
+
+### Deployment declaration
+
+| Field | Required | Meaning |
+|---|---|---|
+| `type` | Yes | `deployment`. |
+| `from` | Yes | Name of a `service` or `singleton` definition in the same file. |
+| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted or `null`, the service keeps its current count, zero included, and a new service runs one. |
+| `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
 ## Networking and endpoints
 
 Within its project, a service is addressable by its name, such as `cache`, on
 any port its application listens on; internal communication needs no port
 declarations. A service is private to its project until it declares a public
-endpoint.
+endpoint or a [route](/resources/domain#routes) names it.
 
 The application chooses its listen port, and each public endpoint names that
 port. An application that reads `PORT` gets it from a declared
@@ -75,22 +78,21 @@ port. An application that reads `PORT` gets it from a declared
 ### Public endpoints
 
 A public endpoint forwards incoming traffic to the application's listen port.
-Endpoints are declared with the service's deployment declaration,
-independently of its reusable definition.
-
-| Type | Allocated endpoint |
-|---|---|
-| `http` | An address at `https://<service>-<ending>.uniac.app` that Uniac issues on the shared HTTP edge, routing to the application's specified port. A request times out after 60 seconds. |
-| `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP to the application's specified port. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
-
-Public exposure is optional. Each requested endpoint specifies:
+Each entry of a deployment declaration's `public_ports` declares one:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `port` | Yes | The application's listen port, as a number truncated toward zero. |
-| `type` | Yes | `http` or `tcp`. |
+| `port` | Yes | The application's listen port, 1 to 65535, as a number truncated toward zero. |
+| `type` | Yes | `http` or `tcp`. A service can have one of each. |
 
-Each service can have one `http` and one `tcp` endpoint, on ports 1–65535.
+| Type | Allocated endpoint |
+|---|---|
+| `http` | An address at `https://<service>-<ending>.uniac.app` that Uniac issues on the shared HTTP edge. A request times out after 60 seconds. |
+| `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
+
+On deployment, a nonempty `public_ports` list replaces the service's public
+endpoints with exactly that list. Omitted, `null` or `[]`, it removes all of
+them. Both include endpoints set in the dashboard.
 
 An `http` endpoint's hostname is the service's name, a hyphen and a random
 ending of at least 4 lowercase letters and digits, under `uniac.app`, such as
@@ -114,32 +116,25 @@ there.
 
 ## Environment and references
 
-Environment variables provide runtime configuration to a service's containers.
-Their values can refer to the service's own configuration or to another
-service declared in the same package. The platform resolves declared values
-when the deployment is created and injects them at container start. Other environment
-defaults are the image's own.
-
-Environment configuration is optional. Each declared variable requires a
-name and a plaintext string value, optionally containing references. Names
-match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the builtin reference.
-A service accepts at most 64 declared variables, with names up to 128
-characters and values up to 4096 characters.
+Environment variables provide runtime configuration to a service's containers,
+beside the environment defaults of the image. Each declared variable has a
+name and a plaintext string value, which can contain [references](#references)
+to the service's own configuration or to another service declared in the same
+package. Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
+builtin reference. A service accepts at most 64 declared variables, with names
+up to 128 characters and values up to 4096 characters.
 
 Declared values are stored with the deployment as written, and the dashboard
-shows the newest version's values. A deployment that changes a declared
-value makes a new version when the image changes, and otherwise changes the
-newest version [in place](#runtime-and-deployment-versions).
+shows the newest version's values.
 
 A service's variables can also be changed outside its declaration, with
-`uniac env set` and `uniac env unset` or in the dashboard. The change is
-made on the service's newest version in place: its instances are replaced,
-and it keeps its version number, image, start command, size, replica count,
-public endpoints and volume. The next `uniac deploy`
-[compares](#runtime-and-deployment-versions) the declaration with that
-version: when the variables differ, it sets exactly the declared ones in
-place, and when the declaration holds the same change, the service stays as
-it is.
+`uniac env set` and `uniac env unset` or in the dashboard. The change is made
+on the service's newest version in place: its instances are replaced, and
+everything else about it stays, its version number included. The next
+`uniac deploy` [compares](#runtime-and-deployment-versions) the declaration
+with that version: when the variables differ, it sets exactly the declared
+ones, and when the declaration holds the same change, the service stays as it
+is.
 
 ### References
 
@@ -185,113 +180,32 @@ omitted with a warning and filled in by that change.
 A service's size sets the CPU and memory of each of its containers. The
 vCPU count is a ceiling on the node's shared CPU, and it sets the
 container's process limit at 4096 per vCPU. Memory is a hard limit for the
-container's processes together: past it, a process is OOM-killed. Each
-replica's memory is reserved on the node that runs it, so a replica is
-placed only on a node with that much memory unreserved.
+container's processes together: past it, a process is OOM-killed. A version
+deployed before sizing runs with 1 vCPU and 256 MiB; a new version that omits
+memory moves it to 512 MiB.
 
-A deployment that declares another size changes the newest version's size in
-place and replaces its instances; one whose declaration omits a value keeps
-the service's current value, and a new service gets 1 vCPU and 512 MiB. A
-version deployed before sizing runs with 1 vCPU and 256 MiB; a new version
-that omits memory moves it to 512 MiB.
+Each replica's memory is reserved on the node that runs it, so a replica is
+placed only on a node with that much memory unreserved. A replica that no node
+has room for waits with its instance `starting`, and its deployment stays in
+progress until a node has room.
 
-A replica that no node has room for waits with its instance `starting`, and
-its deployment stays in progress until a node has room. Deleting the service
-always ends the wait. A replica count set in the dashboard replaces a waiting
-change to the newest version's count, so a lower count that fits ends that
-wait. A new singleton deployment replaces the waiting one. A stateless
-deployment that replaces replicas, by a new version or a change in place,
-needs room for the new ones beside the earlier replicas that keep running:
-together they keep as many replicas as the new ones lack `healthy` ones,
-`healthy` ones first, and stop as the new ones become `healthy`. A
-singleton's previous replica
-stops first, so the service can stay stopped until room appears, even at the
-same size, when replicas already waiting take the freed room first.
+- **Stateless.** A deployment that replaces replicas needs room for the new
+  ones beside the earlier ones that keep running: together they keep as many
+  replicas as the new ones lack `healthy` ones, `healthy` ones first, and stop
+  as the new ones become `healthy`.
+- **Singleton.** The previous replica stops first, so the service can stay
+  stopped until room appears, even at the same size, when replicas already
+  waiting take the freed room first. A new deployment replaces the waiting one.
 
-## YAML composition example
-
-In [YAML composition](/composition/yaml), `type: service` selects
-stateless execution and `type: singleton` selects singleton execution. Exactly
-one of `image` or `build` supplies the container source; `image: ""` counts
-as absent. Optional configuration uses `env`, the `start_command` string,
-the `vcpu` and `memory_mib` integers, and the `volumes` list. `env` maps
-variable names to string values. A `vcpu` or `memory_mib` that is not an
-integer fails locally; one outside its
-[range](#required-and-optional-configuration) is rejected at deployment.
-
-`build` accepts a string naming the build root or an object containing the
-build fields above. An empty string selects the default root; `build: null`
-is invalid. Each build root is relative to the directory containing its
-definition's `uniac.yaml`.
-
-A deployment declaration's optional `replicas` is an integer. Omitted or
-`null`, the service keeps its current count on deployment.
-
-A deployment declaration's `public_ports` is an optional list of mappings,
-each with `port` and `type`. It states the service's whole public exposure on
-deployment:
-
-| Value | Result |
-|---|---|
-| Omitted, `null` or `[]` | Removes all public exposure, including endpoints set in the dashboard. |
-| Nonempty list | Replaces public exposure with exactly this list. |
-
-The `web-code` and `cache-code` resources are definitions, and the `web` and
-`cache` deployment declarations instantiate them as the services `web` and
-`cache`. The `from` field connects each declaration to its definition in this
-package.
-
-The stateless `web` service runs two replicas and receives the URL declared by
-`cache`, which uses `cache`'s own internal hostname. The `web` service's port
-8080 is exposed through HTTPS and a separately allocated raw TCP endpoint. The
-singleton `cache` service starts Redis with 1024 MiB of memory and
-append-only persistence on a 1 GiB volume mounted at `/data`.
-
-```yaml
-version: 1
-resources:
-  web-code:
-    type: service
-    image: mendhak/http-https-echo:31
-    env:
-      CACHE_URL: "${{cache.URL}}"
-  cache-code:
-    type: singleton
-    image: redis:7-alpine
-    env:
-      URL: "redis://${{self.host}}:6379"
-    start_command: redis-server --appendonly yes
-    memory_mib: 1024
-    volumes:
-      - name: data
-        size_gb: 1
-        mount_path: /data
-  web:
-    type: deployment
-    from: web-code
-    replicas: 2
-    public_ports:
-      - port: 8080
-        type: http
-      - port: 8080
-        type: tcp
-  cache:
-    type: deployment
-    from: cache-code
-    public_ports: []
-```
-
-The generated description uses `container.source.ref` for `image` and
-`container.source.build` for `build`. `type: singleton` adds `kind: singleton`,
-while `type: service` omits `kind`. Build paths are normalized and omitted at
-their defaults; an all-defaults build is `{}`.
+A replica count set in the dashboard replaces a waiting change to the newest
+version's count, so a lower count that fits ends that wait. Deleting the
+service always ends it.
 
 ## Runtime and deployment versions
 
 In live state, a deployment is a version of one service, with its own
-lifecycle and running containers. Redeploying a declaration updates its
-service, and a service keeps its execution type across versions; a deployment
-that changes the type is rejected.
+lifecycle and running containers. A service keeps its execution type across
+versions; a deployment that changes the type is rejected.
 
 Each `uniac deploy` compares every declared service's declaration, as
 written, with the service's newest version:
@@ -301,17 +215,15 @@ written, with the service's newest version:
 | Unchanged | Nothing; no version is made. |
 | Unchanged, while its deployment is in progress | That deployment goes on. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
-| Only a larger volume `size_gb` | The volume [grows](/resources/volume) while the service runs; its replicas stay. |
+| Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
 | The start command, environment, size or volume changed, with the same image | Applied to that version in place, which keeps its version number: new replicas replace the running ones. |
 | Another image | A new version, which replaces the running replicas. |
 
-A new version runs the declaration's `replicas` count. Without one, it keeps
-the requested count of the newest version, including zero; a new service
-starts with one replica. A new version, or a change in place that replaces
-the replicas, starts a stateless service's new replicas beside the running
-ones, which stop as the new ones become `healthy`; a singleton's previous
-replica stops first, and a singleton change that declares a volume not yet
-ready keeps it running until that volume is ready.
+A new version, or a change in place that replaces the replicas, starts a
+stateless service's new replicas beside the running ones, which stop as the
+new ones become `healthy`. A singleton's previous replica stops first, and a
+singleton change that declares a volume not yet ready keeps it running until
+that volume is ready.
 
 A deployment succeeds once as many of its instances are `healthy` as its
 replica count and the containers it replaces or drops are removed. Until then
@@ -352,10 +264,9 @@ keys.
 The platform keeps what each instance writes to stdout and stderr, line by
 line, with the stream and the time the platform received the line. A run is
 one start of the instance's container: its first start, a restart after its
-process exits, and a restart after its node reboots. An instance keeps its
-current run, which is the latest, and the run before it. Both are kept across
-restarts. Each run keeps its last 8 MiB of output. An instance whose container
-never started has no run.
+process exits, and a restart after its node reboots. An instance keeps two runs
+across restarts, the current one and the one before it, each with its last
+8 MiB of output. An instance whose container never started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
 when a deployment replaces the instance, by a new version or a change in
@@ -400,12 +311,13 @@ command as it does on a disconnect, and no outcome is reported:
 | `start_failed` | The process could not be started: the program was not found on the container's `PATH`, the program is not executable, or the process could not be started otherwise. |
 
 After `timeout` and `container_stopped`, the outcome carries the status the
-command ended with when the platform observed it. An exec runs only while the
-instance's container is running; in an instance that is `starting`,
-`unhealthy`, `failed` or `terminating`, it is refused with that state. Each
-exec runs its command once, so running it again runs the command again. When
-the platform cannot run an exec at the moment, it refuses it, and the refusal
-can follow a command that started and was stopped.
+command ended with when the platform observed it.
+
+An exec runs only while the instance's container is running; in an instance
+that is `starting`, `unhealthy`, `failed` or `terminating`, it is refused with
+that state. It is also refused when the platform cannot run it at the moment,
+which can follow a command that started and was stopped. Each exec runs its
+command once, so running it again runs the command again.
 
 The platform records every exec for its operators: who ran it, the program's
 name or path where that is 1 to 64 ASCII letters, digits and `._/+-`, how many
@@ -429,13 +341,12 @@ terminal turns into SIGINT for the program in the foreground.
 | Lifetime | 1 hour. |
 | Open terminals | 4 per account and 2 per instance, counted apart from execs. |
 
-A terminal ends when its program exits, after 15 minutes without input,
-after 1 hour, or when its connection closes or is lost, including through the
-platform's own updates and after 45 seconds without any message from the
-client. The program then receives SIGHUP, and SIGKILL 5 seconds later.
-Processes it leaves in the background keep running. Nothing resumes a
-terminal; run `tmux` or `screen` inside the container to keep a session
-across connections.
+A terminal ends when its program exits, at either limit, or when its
+connection closes or is lost, including through the platform's own updates and
+after 45 seconds without any message from the client. The program then receives
+SIGHUP, and SIGKILL 5 seconds later. Processes it leaves in the background keep
+running. Nothing resumes a terminal; run `tmux` or `screen` inside the
+container to keep a session across connections.
 
 A terminal ends with one of these outcomes, unless its connection closes
 first; the platform then stops its program, and no outcome is reported:
@@ -448,17 +359,13 @@ first; the platform then stops its program, and no outcome is reported:
 | `container_stopped` | The instance's container stopped while it ran, through a crash, a deployment, a pause or the instance's removal. |
 | `start_failed` | The process could not be started, for the same reasons as an exec's. |
 
-A terminal runs only while the instance's container is running; in an
-instance that is `starting`, `unhealthy`, `failed` or `terminating`, it is
-refused with that state. It is also refused at either cap, for a command
-over 512 bytes or a size out of range, and when the platform cannot start it
-at the moment. That last refusal can follow a program that started and was
+A terminal is refused in the instance states that refuse an exec, at either
+cap, for a command over 512 bytes or a size out of range, and when the platform
+cannot start it at the moment, which can follow a program that started and was
 stopped.
 
-The platform records every terminal for its operators: who opened it, the
-program's name or path where that is 1 to 64 ASCII letters, digits and `._/+-`,
-how many arguments follow it, its size, and how it ended. What was typed and the
-output are not recorded.
+The platform records a terminal as it records an exec, with its size as well.
+What was typed and the output are not recorded.
 
 ### Observed state
 
@@ -478,11 +385,10 @@ output are not recorded.
 ### Dashboard and removal
 
 A service's dashboard page shows its state, public endpoints, deployment
-activity and resource usage. It sets the replica count (0 to 4 for a stateless
-service, 0 or 1 for a singleton), which later deployments keep unless their
-declaration sets `replicas`. It also changes public endpoints, which the next
-deployment replaces with its declaration's `public_ports`, and offers
-**Delete service**, confirmed by typing the service's name.
+activity and resource usage. It sets the replica count, within the limits of a
+declaration's `replicas`, and changes public endpoints. The next deployment
+keeps that count unless its declaration sets `replicas`, and replaces the
+endpoints with its declaration's `public_ports`.
 
 The project's **Logs** page, beside its graph, shows a service's
 [logs](#logs) for one instance or all of them: **Follow** adds output as it
@@ -492,8 +398,8 @@ service's **Console** opens a [terminal](#terminal) in an instance, running
 service's window stays open; choosing another instance ends it and opens one
 there. After a terminal ends, **New terminal** opens another.
 
+**Delete service** deletes the service, confirmed by typing its name.
 Deleting a service stops its replicas and removes its deployments, images and
 public endpoints. The service reports `terminating` until the removal
-completes, and is then gone. Its volume is unbound and keeps its data; the
-[volume lifecycle](/resources/volume#lifecycle) governs its retention and
-deletion.
+completes, and is then gone. Its [volume](/resources/volume#lifecycle) is
+unbound and keeps its data.
