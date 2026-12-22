@@ -287,7 +287,7 @@ instance's own process.
 
 | Value | Specification |
 |---|---|
-| Command | An argument list of 1 to 256 strings, at most 64 KiB together. The first is the program, found on the container's `PATH`; no shell is added. |
+| Command | An argument list of 1 to 256 strings, at most 64 KiB together. The first is the program's name or path, 1 to 64 ASCII letters, digits and `._/+-`, found on the container's `PATH`; no shell is added. |
 | Standard input | Optional, at most 1 MiB, closed once it is written. Without it, standard input is empty. |
 | Timeout | 120 seconds, not adjustable. |
 | Output | 16 MiB across stdout and stderr. Output beyond it is counted and not sent. |
@@ -320,9 +320,9 @@ which can follow a command that started and was stopped. Each exec runs its
 command once, so running it again runs the command again.
 
 The platform records every exec for its operators: who ran it, the program's
-name or path where that is 1 to 64 ASCII letters, digits and `._/+-`, how many
-arguments follow it, and how it ended. The command's standard input and output
-are not recorded.
+name or path where it has the form that a command requires, how many arguments
+follow it, and how it ended. The command's standard input and output are not
+recorded.
 
 ### Terminal
 
@@ -335,7 +335,7 @@ terminal turns into SIGINT for the program in the foreground.
 
 | Value | Specification |
 |---|---|
-| Command | An argument list of 1 to 256 strings, at most 512 bytes together as UTF-8. The first is the program, found on the container's `PATH`; no shell is added. |
+| Command | An argument list like an [exec's](#exec), of at most 512 bytes together as UTF-8. |
 | Size | Columns and rows, each 1 to 65535; 80 by 24 when not given. |
 | Idle limit | 15 minutes without input. |
 | Lifetime | 1 hour. |
