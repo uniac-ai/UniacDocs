@@ -9,7 +9,7 @@ The document is a mapping with these top-level fields:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `version` | No | The version of this format, an integer: `1`. See [File version](#file-version). |
+| `version` | No | The version of this format, written x.y.z: `0.0.1`. See [File version](#file-version). |
 | `resources` | Unless `workspace` is present | Mapping of resource names to typed definitions; may be empty in a workspace document. |
 | `workspace` | No | Workspace metadata and included package directories. |
 | `runtime` | No | Composition format: `yaml`, the default. |
@@ -37,19 +37,25 @@ earlier name, and its data, stay in the project.
 
 ## File version
 
-`version` states which version of this format a file is written in. A file
-without it is version 1, and each file of a workspace states its own.
+`version` states which version of this format a file is written in: three
+whole numbers joined by dots, x.y.z, none with a leading zero, such as
+`version: 0.0.1`. Quoting it is the same. A file without it is version
+0.0.1, and each file of a workspace states its own. Versions are compared
+by their numbers, first to last.
 
 | Version | CLI release that reads it | How a file gets to it |
 |---|---|---|
-| 1 | 0.3.46 or later | Add `version: 1` at the top level. The rest of the file stays as it is, and so does what it deploys. |
+| 0.0.1 | 0.3.48 or later | Write `version: 0.0.1` as a top-level line, in place of any other `version` line. The rest of the file stays as it is, and so does what it deploys. |
 
 A file that states its version needs that release wherever it is deployed
-from, CI included: an earlier one rejects the field as unknown, with
-`field version not found`.
+from, CI included. An earlier release refuses the line: update the CLI there
+with `npm install -g @uniac/cli`, and keep the line. From that release on, the
+CLI's message for a refused version says what to change, and for a version
+newer than the CLI it is to update the CLI and leave the file as it is.
 
-The version changes only with a change that breaks existing files. An optional
-field added to the format leaves it as it is.
+The version changes only with a change that breaks existing files, and then
+its last number rises. An optional field added to the format leaves it as it
+is.
 
 ## Workspaces and packages
 
@@ -58,7 +64,7 @@ containing directory and subtree, and combines its root's `resources` and each
 included directory's `uniac.yaml` into one project.
 
 ```yaml
-version: 1
+version: 0.0.1
 workspace:
   name: payments
   description: Payments API and background processing
@@ -96,7 +102,7 @@ It assumes `api/Dockerfile` builds an application listening on port 8080 that
 uses `CACHE_URL` to connect to Redis.
 
 ```yaml
-version: 1
+version: 0.0.1
 runtime: yaml
 resources:
   api_definition:
