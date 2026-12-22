@@ -407,8 +407,8 @@ exec runs its command once, so running it again runs the command again. When
 the platform cannot run an exec at the moment, it refuses it, and the refusal
 can follow a command that started and was stopped.
 
-The platform records every exec for its operators: who ran it, its first
-argument where that is 1 to 64 ASCII letters, digits and `._/+-`, how many
+The platform records every exec for its operators: who ran it, the program's
+name or path where that is 1 to 64 ASCII letters, digits and `._/+-`, how many
 arguments follow it, and how it ended. The command's standard input and output
 are not recorded.
 
@@ -455,10 +455,10 @@ over 512 bytes or a size out of range, and when the platform cannot start it
 at the moment. That last refusal can follow a program that started and was
 stopped.
 
-The platform records every terminal for its operators: who opened it, its first
-argument where that is 1 to 64 ASCII letters, digits and `._/+-`, how many
-arguments follow it, its size, and how it ended. What was typed and the output
-are not recorded.
+The platform records every terminal for its operators: who opened it, the
+program's name or path where that is 1 to 64 ASCII letters, digits and `._/+-`,
+how many arguments follow it, its size, and how it ended. What was typed and the
+output are not recorded.
 
 ### Observed state
 
