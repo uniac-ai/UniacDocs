@@ -7,7 +7,9 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the line on files without a [`version`](/composition/yaml#file-version). |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the lines on files without a [`version`](/composition/yaml#file-version) and on [outdated skill copies](#outdated-skill-copy). |
+| `plan` | The preview, or JSON with `--json`. | Errors, and the same two lines. |
+| `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
@@ -41,6 +43,20 @@ it, and `uniac version` writes it under its version line; `exec` does not,
 since its output is the remote command's own. The line is a warning: the
 command runs as it would without it, with the same stdout and exit code,
 whether it succeeds or fails.
+
+## Outdated skill copy
+
+`uniac version` writes this line to stderr, and `plan` and `deploy` write it
+after the line on files without a [`version`](/composition/yaml#file-version):
+
+```text
+A copy of the uniac agent skill that states no version is outdated. Update it: https://docs.uniac.ai/setup
+```
+
+The CLI does not read an agent's copy of the skill, so the line is the same
+whichever copy is installed. A current copy states its version at the top of
+its `SKILL.md`, as `Skill version x.y.z`, and says how to compare it with the
+newest.
 
 ## Plan output
 
