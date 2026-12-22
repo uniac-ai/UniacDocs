@@ -319,6 +319,10 @@ prints the error block below.
 month           2026-11 (current)
 priced through  2026-11-23T22:31:30Z
 total           $3.52
+credit          $16.19
+credit expires  $3.69 at 2026-12-05T00:00:00Z
+credit renews   $5.00 at 2026-12-05T00:00:00Z
+auto-reload     $10.00 below $2.00, at most $20.00 a month
 
 Category  Quantity      Cost
 CPU       3.2 vCPU·h    $0.09
@@ -340,8 +344,21 @@ largest first. A project whose cost rounds to $0.00 is left out, and the
 projects the account no longer has are summed into the last line.
 
 CPU is shown in vCPU-hours, Memory and Volume in GiB-hours, and Network in
-GiB, or MiB or KiB below one GiB. Costs are in US dollars, to the cent; a
-cost under one cent is shown to four decimals.
+GiB, or MiB or KiB below one GiB. Amounts are in US dollars, to the cent; one
+under a cent is shown to four decimals.
+
+The rows after `total` are the account's credit now. They come with the current
+month, without `--project`:
+
+| Row | Value |
+|---|---|
+| `credit` | The credit available. The account's services stop when there is none. |
+| `credit expires` | A part of the available credit and when it expires, one row per part, soonest first. Usage draws on the parts in this order, then on the rest, which does not expire. |
+| `credit renews` | The credit each monthly cycle of the subscription brings, and when the next one does. Left out unless a subscription renews. |
+| `auto-reload` | The credit auto-reload buys, the available credit below which it buys it, and its monthly cap if it has one. Left out unless auto-reload is on and the subscription is active. Auto-reload ends with a canceled subscription, and `, until <time>` then says when. |
+
+When the platform does not give a row's figure, the row reads `not read:` and
+the reason, and the command still exits 0.
 
 With `--project`, a `project` row comes first, `total` is the project's
 cost, and the services table gives each service two lines: its quantity in
