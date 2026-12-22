@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.48.
+This reference describes release 0.3.49.
 
 ## Invocation
 
@@ -32,7 +32,7 @@ its exit code.
 | `uniac service delete <name> [--dir <path>] [--silent]` | Delete a service from the linked project. |
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
-| `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service. |
+| `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service, and the credit left. |
 | `uniac domain buy <name>` | Start the [purchase](/resources/domain#purchase) of a name through Uniac. |
 | `uniac domain add <name>` | Add a name your own DNS provider runs, and print the records to publish there. |
 | `uniac domain search <label> [--page <token>]` | List the names a label can be bought under now, a batch of top-level domains at a time, with their prices. |
@@ -366,7 +366,9 @@ selects another project.
 ## Reading usage
 
 `usage` prints what the account's usage cost in the current month so far, the
-figures the dashboard's [Usage](/#usage) page shows.
+figures the dashboard's [Usage](/#usage) page shows, and the credit that usage
+draws on: what is left, when it expires, and what the subscription and
+auto-reload add to it.
 
 | Option | Effect |
 |---|---|
