@@ -146,7 +146,7 @@ storage state in [Volume states](/resources/volume#states).
 | `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
 | `deploying` | The in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
-| `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
+| `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
 | `endpoint` | `<type> <address> → :<container-port>`; type and container port are omitted when unavailable. |
 | Indented `volume` | `<name> at <mount-path>` on a service. |
 | `hold` | A platform hold code. |
@@ -168,6 +168,29 @@ the growth was requested, in RFC 3339 UTC, as in
 `provisioning`, `releasing` or `deleting`. `deploy` and single-service
 `status` also show each service's mounts.
 
+### Instance reasons
+
+An instance that is neither `healthy` nor `terminating` can have a reason, in
+the words of this table. An instance on its way to its first start has none.
+
+| Reason | Meaning |
+|---|---|
+| `no node has room for it` | It waits for a node with the memory of its [size](/resources/service#size) unreserved. |
+| `the container could not start` | Its container has never run. |
+| `the container keeps exiting` | Its container ran, and its process exited again after each restart. |
+| `the container ended, and is started again` | Its container waits for its next [start](/resources/service#instances). |
+| `no node can be chosen for it now`, `no node takes new instances now`, `moving to another node`, `placed over a minute ago, and not started`, `its node is gone`, `its node cannot read what it is to run` | The platform is still placing or starting it, and the application is not the cause. |
+| `its node has stopped reporting`, `it cannot be observed now` | The platform cannot observe it at the moment. |
+
+While `deploy` waits for a service, its progress shows the reasons of the
+newest version's instances after the current step, each reason once. When
+`deploy`, `env set` or `env unset` stops waiting and exits
+[`pending`](#errors-and-exit-codes), its message repeats them:
+
+```text
+still Start instances after 5m0s: no node has room for it — check the dashboard
+```
+
 ### Partial observations and warnings
 
 HTTP 401 or 403 from the platform or project API fails the command. The
@@ -175,7 +198,8 @@ following observation fallbacks apply to other errors.
 
 A failed service-detail read during whole-project `status` leaves that
 service's name and summary status but omits its additional details. A failed
-volume read omits the volume section. Either can occur with exit 0. Missing
+volume read omits the volume section, and a failed read of the
+[reasons](#instance-reasons) omits them. Each can occur with exit 0. Missing
 rows therefore do not establish that the corresponding remote facts are
 absent.
 
@@ -519,7 +543,7 @@ The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, or a newer deployment superseded this one. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its [instances](/resources/service#instances)' status shows why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
+| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure, including unanswered input in the picker of `deploy`. |
 
 `deploy_failed` covers a service, volume, route, domain, record or usage month
