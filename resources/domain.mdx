@@ -3,21 +3,14 @@ title: "Domains and routes"
 description: "An account's domains are bought through Uniac or run by the account's own DNS provider. A project's routes serve one of its services' HTTP at a domain the account holds and names under it."
 ---
 
-
-An account's domains are bought through Uniac, which runs their DNS, or run
-by the account's own DNS provider. A project's routes serve one of its
-services' HTTP at a domain the account holds and names under it, such as
-`example.com` and `www.example.com`.
-
 ## Domains
 
-A domain belongs to the account, not to a project, and is added to the
-account by buying a name or by adding a name its own DNS provider runs. Its
-source is set when it is added and stays.
+A domain belongs to the account, not to a project. Its source is set when it
+is added and stays.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | Yes | The domain. A bought domain is one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A domain the account's own DNS runs is any name at or under a registrable domain by the public suffix list, such as `example.com` or `shop.example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. The domain and names under it, such as `www.example.com`, are served by a [route](#routes). |
+| `name` | Yes | The domain. A bought domain is one label under a [sold top-level domain](#top-level-domains), such as `example.com`. A domain the account's own DNS runs is any name at or under a registrable domain by the public suffix list, such as `example.com` or `shop.example.com`. A label is lowercase letters, digits and hyphens, neither starting nor ending with a hyphen, at most 63 characters. |
 | `source` | No | `uniac`, the default: Uniac buys the name from its registrar for one year and registers it with Uniac as the registrant and WHOIS privacy on, and the account **holds** it once it is registered. `external`: the account's own DNS provider runs the name, and the account **holds** it while the name's DNS delegates to it ([A domain your own DNS runs](#a-domain-your-own-dns-runs)). |
 
 ### Top-level domains
@@ -34,8 +27,7 @@ stays held and renews.
 A top-level domain is named without its dot, in ASCII; an internationalized
 one by its punycode, such as `xn--q9jyb4c`. It may have more than one
 label, such as `co.com`, and a name falls under the longest sold one it ends
-in. A name the registry sells at a premium price costs more than the
-standard price, and Uniac does not sell it.
+in.
 
 ### Offers
 
@@ -50,13 +42,12 @@ top-level domain is checked.
 | Offer phase | Meaning |
 |---|---|
 | `available` | The name is for sale now at a standard price, with the name's own one-year and renewal prices. A label's list holds only these. |
-| `unavailable` | The name cannot be bought, and it has no prices: it is registered, or a Uniac account holds or is buying it (`taken`); the registry sells it at a premium price (`premium`); or a trademark is registered for it (`trademark_claim`). One name's offer says which. |
+| `unavailable` | The name cannot be bought, and it has no prices. One name's offer says why: it is registered, or a Uniac account, this one included, holds or is buying it (`taken`); the registry sells it at a premium price (`premium`); or a trademark is registered for it (`trademark_claim`). |
 
-A name the account itself holds or is buying reads `taken`. A live answer is
-shared across accounts for five minutes. A purchase reads the name itself
-when it is requested and again when it is approved.
+A live answer is shared across accounts for five minutes. A purchase reads the
+name itself when it is requested and again when it is approved.
 
-Reads are counted in registrar lookups. One name's offer costs one, and so
+Reads of offers are counted in registrar lookups. One name's offer costs one, and so
 does each batch of a label's offers; a name that can be bought under a
 top-level domain in a trademark claims period costs one more. An answer
 shared from an earlier read, by any account, costs none. An account has 100 lookups an
@@ -65,19 +56,16 @@ refused until one frees.
 
 ### Purchase
 
-Buying a name the account does not have starts its purchase. The
-platform reads the name's availability and its one-year price at the
-registrar, and, under a top-level domain in a trademark claims period,
-whether a trademark is registered for it. The price is the registrar's
-price, and the yearly renewal price is the registrar's renewal price today,
-followed until 60 days before the expiry and then held until that renewal
-completes. The purchase then waits
-for a person to approve or decline it, at that price, in the dashboard. On
-approval, the availability and the trademark are read again, so a name taken
-or claimed meanwhile ends `unavailable` before any charge; then the
-account's card is charged, and the domain is registered once the charge is
-paid. An account has at most 10 purchases `requested` or
-`awaiting_approval` at once; a decision, either way, frees a place.
+Buying a name the account does not have starts its purchase. The platform
+reads the name's [offer](#offers) at the registrar. The price is the
+registrar's one-year price, and the yearly renewal price is the registrar's
+renewal price today, followed until 60 days before the expiry and then held
+until that renewal completes. The purchase then waits for a person to approve
+or decline it at that price. On approval, whether the name can be bought is
+read again, so a name taken or claimed meanwhile ends `unavailable` before any
+charge; then the account's card is charged, and the domain is registered once
+the charge is paid. An account has at most 10 purchases `requested` or `awaiting_approval`
+at once; a decision, either way, frees a place.
 
 A purchase is decided only in the dashboard, by a person signed in to it.
 The dashboard's bell lists the pending approvals, and its **Approvals** page,
@@ -98,7 +86,7 @@ or off, and opens the Approvals page for a purchase awaiting approval.
 | `registering` | Paid; the domain is being registered. | Wait. |
 | `active` | The account holds the domain until its expiry, and records when it was registered. | Turn [auto-renew](#renewal) off or on. |
 | `expired` | The registration ended without a renewal. | [Delete](#deleting-a-domain) it. |
-| `unavailable` | The name cannot be bought: it is registered or another account is buying it (`taken`), the registry sells it at a premium price, which Uniac does not offer (`premium`), or a trademark is registered for it, and Uniac does not register a name under a trademark notice (`trademark_claim`). | Retry, if the name may have come free, or delete it. |
+| `unavailable` | The name cannot be bought, for one of an [offer's reasons](#offers). | Retry, if the name may have come free, or delete it. |
 | `declined` | A person declined the purchase. | Retry to ask again, or delete it. |
 | `payment_failed` | The charge was not paid: the card was declined (`card_declined`), or the account has no card (`no_payment_method`). Nothing was registered. | Fix or add the card in the dashboard, then retry; or delete it. |
 | `registration_failed` | The registry refused the registration after payment (`registry_refused`). | Uniac refunds the charge. Retry starts a new purchase. |
@@ -117,10 +105,9 @@ the registration is extended by one year. A renewal under way is
 `charging`, `payment_failed` until its next attempt, or `renewing` once
 paid.
 
-Only an active domain's auto-renew changes. With auto-renew off, no renewal
-is charged, and the domain expires at the end of its registration; a renewal
-whose charge was already issued completes. Turning auto-renew off is how the
-account lets a bought domain go.
+Only an active domain's auto-renew changes. Turning it off is how the account
+lets the domain go: no renewal is charged, and the domain expires at the end of its registration. A
+renewal whose charge was already issued completes.
 
 ### DNS records
 
@@ -153,9 +140,8 @@ takes it out of every read at once, and its entry at the registrar after.
 ### A domain your own DNS runs
 
 Adding a name the account's own DNS provider runs creates an `external`
-domain, `verifying`, with the records to publish at that provider. Its name
-is any name at or under a registrable domain, and nothing is bought. An
-account has at most 10 external domains. Adding a name is refused
+domain, `verifying`, with the records to publish at that provider. Nothing is
+bought. An account has at most 10 external domains. Adding a name is refused
 when the account already has it (`exists`), when it is, or is under, a
 domain any account bought through Uniac (`held_through_uniac`), when it is a
 public suffix such as `co.uk` (`invalid`), and when 8 accounts already claim
@@ -239,30 +225,42 @@ waits for a person again.
 
 ## Routes
 
-A route belongs to a project and serves the HTTP of one of its services, at
-a port, for a domain the account has and names under it. Its name is a DNS
-label, unique within the project. Each of a service's
-[public endpoints](/resources/service#public-endpoints) is also one of the
-project's routes, which the service's `public_ports` decide and that section
-describes. The rest of this section describes routes on the account's
-domains.
+A route belongs to a project and serves the HTTP of one of its services at a
+domain the account has and names under it. In
+[`uniac.yaml`](/composition/yaml), it is a resource of `type: route` beside the
+service definitions and deployment declarations, and its name is unique within
+the project:
+
+```yaml
+storefront:
+  type: route
+  domain: example.com
+  hostnames: [example.com, www.example.com]
+  service: web
+  port: 8080
+```
 
 | Field | Required | Meaning |
 |---|---|---|
-| `domain` | Yes | A domain the account has, such as `example.com`. |
-| `hostnames` | Yes | 1 to 10 hostnames, each the domain or a name under it, named once, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
-| `service` | Yes | The name of the project's service that receives the hostnames' HTTP. |
-| `port` | Yes | The service's listen port, 1 to 65535. |
+| `domain` | Yes | A domain the account has, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
+| `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each the domain or a name under it, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
+| `service` | Yes | The name of the project's service that receives the hostnames' HTTP: a deployment declaration in any of the project's packages. |
+| `port` | Yes | The service's listen port, an integer from 1 to 65535. |
+| `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service, or a change in place that replaces its instances, empties the route's [cache](#caching). |
+
+Each of a service's [public endpoints](/resources/service#public-endpoints) is
+also one of the project's routes, which the service's `public_ports` decide.
+The rest of this section describes routes on the account's domains.
 
 An account's routes name at most 25 hostnames on the account's domains in
 all.
 
 A route is an exposure of its own: a service reached at a route's hostnames
-needs no [public endpoint](/resources/service#public-endpoints), and its
-public endpoints keep their own addresses. A route can name a service the
-project does not have yet: its hostnames answer 404 until the service is
-deployed, and reach it from then on. A route's state describes its hostnames
-and its service, not whether the application answers on the port.
+needs no public endpoint, and its public endpoints keep their own addresses. A
+route can name a service the project does not have yet: its hostnames answer
+404 until the service is deployed, and reach it from then on. A route's state
+describes its hostnames and its service, not whether the application answers
+on the port.
 
 ### Hostnames
 
@@ -360,32 +358,3 @@ the composition. An update replaces its whole configuration, and a hostname
 it keeps stays served throughout. Deleting a route stops serving its
 hostnames at once and removes their certificates; its domain stays with the
 account. Deleting the project deletes its routes.
-
-## YAML composition example
-
-In [YAML composition](/composition/yaml#routes), a route is a resource beside
-the service definitions and deployment declarations, and names a domain the
-account has.
-
-```yaml
-version: 1
-resources:
-  web-code:
-    type: service
-    build: .
-  web:
-    type: deployment
-    from: web-code
-  storefront:
-    type: route
-    domain: example.com
-    hostnames: [example.com, www.example.com]
-    service: web
-    port: 8080
-```
-
-Deploying this composition creates the route `storefront`. Once the account
-holds `example.com`, the route holds both hostnames, and each reaches `web`
-on port 8080 at its `https://` address once its certificate is set up. `web`
-declares no public endpoint, so the route's hostnames are its public
-addresses.
