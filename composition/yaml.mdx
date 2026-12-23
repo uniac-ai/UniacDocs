@@ -33,8 +33,9 @@ target and volume names. The service deployed under the earlier name, and its
 data, stay in the project.
 
 Every declared service runs. Services that share fields can use YAML's anchors
-and merge keys, and what a service states itself replaces the merged value of
-the same field:
+and merge keys. What a service states itself replaces the merged value of the
+same field, and every other field is merged, `replicas` and `public_ports`
+included:
 
 ```yaml
 version: 0.0.2
@@ -106,13 +107,18 @@ resources:
    name, and its volume is named after it, here `cache.data`. Under another
    name, the next deployment creates a new service with a new, empty volume.
 2. In that resource, replace `type: deployment` and `from` with every field of
-   the resource that `from` names, its `type` included.
+   the resource that `from` names, its `type` included. Write out what a YAML
+   alias (`*x`) in them names, since its anchor may move or go.
 3. Delete each resource that a `from` named, and each `service` or `singleton`
-   that none named. One that stays is a service of its own.
-4. Write `version: 0.0.2` as a top-level line, in every file of the workspace.
+   that none named. One that stays is a service of its own. A package with no
+   resource left goes, with its entry in `includes`.
+4. Write `version: 0.0.2` as a top-level line in place of any other version, in
+   every file of the workspace.
 
 The converted file has the same [digest](#generated-description), and
-deploying it changes nothing.
+deploying it does what deploying the earlier file would. `uniac plan` prints
+that digest as `Artifact`, and `npx -y @uniac/cli@0.3.51 plan` prints it for
+the file as it was.
 
 ## Workspaces and packages
 
