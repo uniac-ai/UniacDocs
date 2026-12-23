@@ -50,6 +50,9 @@ its exit code.
 | `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
+| `uniac token create <name> [--expires <days>d\|never]` | Create an [API token](/cli/authentication#api-tokens) and print it once. |
+| `uniac token list` | Print the account's API tokens and when each ends. |
+| `uniac token delete <name-or-id> [--silent]` | Delete an API token. |
 | `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
@@ -91,9 +94,9 @@ without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
 `project list` [prints](/cli/output#project-list-output) the name and slug of
 every project on the account, either of which `link` takes.
 
-`project create`, `project list`, `project delete`, `usage`, and the `domain`
-and `approval` commands act on the account: they work from any directory, on
-the platform that `UNIAC_PLATFORM_URL` selects.
+`project create`, `project list`, `project delete`, `usage`, and the `domain`,
+`approval` and `token` commands act on the account: they work from any
+directory, on the platform that `UNIAC_PLATFORM_URL` selects.
 [Authentication](/cli/authentication) describes that selection and the
 credential each command uses.
 
@@ -134,6 +137,18 @@ select it as follows:
   without `gateway_url` derives the gateway from its slug.
 - Without a binding or override, `deploy` opens the project picker and saves
   the selected binding; the others report that the project is not linked.
+
+`UNIAC_PROJECT_URL` and an [API token](/cli/authentication#api-tokens) in
+`UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
+program runs without a person. This step of a GitHub Actions job deploys the
+checked-out project to the one whose slug is `a1b2c3`:
+
+```yaml
+- run: npx -y @uniac/cli deploy
+  env:
+    UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
+    UNIAC_PROJECT_URL: "a1b2c3"
+```
 
 ## Planning and deployment
 
@@ -321,6 +336,7 @@ Beyond the purpose that the [invocation table](#invocation) gives:
 | `domain buy <name>` | Starts the [purchase](/resources/domain#purchase), reads it again for up to 90 seconds until its price is read, and prints it. A person approves it in the dashboard. |
 | `domain add <name>` | Adds an [external domain](/resources/domain#a-domain-your-own-dns-runs), reads it again for up to 90 seconds until Uniac's edge lists its records, and prints each record to publish. |
 | `domain list` | Prints the domains in name order, an external domain's records included. |
+| `domain auto-renew` | Takes a [login](/cli/authentication#sign-in). An API token is refused with `deploy_failed`. |
 | `domain records <name>` | Prints the records in the order they were added, each with its id. For an external domain, whose records are at its DNS provider, it says so and exits `deploy_failed`. |
 | `domain record-add` | Takes a `<type>` of `MX`, `TXT` or `CNAME` in any case. `--priority` gives an `MX` record's priority. |
 | `route list` | Prints the routes in name order, each public endpoint's included, with each hostname's [phase](/resources/domain#hostnames) and whether a purge of it is pending. |
@@ -347,6 +363,7 @@ reason and exits `deploy_failed`.
 | `route delete <name>` | [Route lifecycle](/resources/domain#route-lifecycle). A deployment that still declares the route creates it again. |
 | `domain delete <name>` | [Deleting a domain](/resources/domain#deleting-a-domain). |
 | `domain record-remove <name> <id>` | [DNS records](/resources/domain#dns-records). |
+| `token delete <name-or-id>` | [API tokens](/cli/authentication#api-tokens). |
 
 In a terminal, each command shows what it deletes and asks for its typed name,
 or for a record, its domain's; any other answer deletes nothing and exits 2.
