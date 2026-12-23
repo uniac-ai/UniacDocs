@@ -20,6 +20,7 @@ its exit code.
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
 | `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
+| `uniac project list` | Print the account's projects, and which one the directory is linked to. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
 | `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
 | `uniac status [--dir <path>] [service]` | Read a linked project's state, or one named service. |
@@ -87,11 +88,14 @@ Deployment addresses an existing
 [remote project](/#accounts-projects-and-applications).
 `project create <name>` creates one and prints its name and assigned slug,
 without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
+`project list` [prints](/cli/output#project-list-output) the name and slug of
+every project on the account, either of which `link` takes.
 
-`project create`, `project delete`, `usage`, and the `domain` and `approval`
-commands act on the account: they work from any directory, on the platform
-that `UNIAC_PLATFORM_URL` selects. [Authentication](/cli/authentication)
-describes that selection and the credential each command uses.
+`project create`, `project list`, `project delete`, `usage`, and the `domain`
+and `approval` commands act on the account: they work from any directory, on
+the platform that `UNIAC_PLATFORM_URL` selects.
+[Authentication](/cli/authentication) describes that selection and the
+credential each command uses.
 
 `link` resolves the local project first. An exact project slug or a uniquely
 matching name selects the project directly. Without an argument, `link` opens
