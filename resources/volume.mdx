@@ -20,6 +20,23 @@ The resulting project-scoped name is `<service>.<name>`, up to 127
 characters, where `<service>` is the name of the deployment declaration that
 instantiates the definition.
 
+A new volume contains the directory `lost+found`. A program that starts only
+in an empty directory, as Postgres does, keeps its data in one below the mount
+path, which it creates:
+
+```yaml
+  db_definition:
+    type: singleton
+    image: postgres:17-alpine
+    env:
+      POSTGRES_PASSWORD: "<a generated password>"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - name: data
+        size_gb: 10
+        mount_path: /var/lib/postgresql/data
+```
+
 ## Lifecycle
 
 Declaring a new volume name provisions storage and binds the volume to the
@@ -27,7 +44,7 @@ service; declaring an existing volume that no service is bound to binds it.
 A volume is bound to one service at a time. A deployment that keeps the
 volume name reuses its data, including when its mount path changes. A
 deployment whose definition no longer lists the volume, and deleting the
-service, unbind the volume and keep its data. A fresh volume contains `lost+found`.
+service, unbind the volume and keep its data.
 
 Deleting a volume requires name confirmation and destroys its data; it is
 refused while a service is bound to the volume. The volume is removed once
