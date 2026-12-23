@@ -356,22 +356,22 @@ prints the error block below.
 `usage` prints its header rows, then its tables, each after a blank line:
 
 ```text
-month           2026-11 (current)
-priced through  2026-11-23T22:31:30Z
-total           $3.52
+month           2026-12 (current)
+priced through  2026-12-23T22:31:30Z
+total           $3.35
 credit          $16.19
-credit expires  $3.69 at 2026-12-05T00:00:00Z
-credit renews   $5.00 at 2026-12-05T00:00:00Z
+credit expires  $3.69 at 2027-01-05T00:00:00Z
+credit renews   $5.00 at 2027-01-05T00:00:00Z
 auto-reload     $10.00 below $2.00, at most $20.00 a month
 
 Category  Quantity      Cost
 CPU       3.2 vCPU·h    $0.09
 Memory    212.08 GiB·h  $3.05
-Network   2.45 GiB      $0.37
+Network   2.45 GiB      $0.20
 Volume    16 GiB·h      $0.01
 
 Project               Cost
-shop                  $2.59
+shop                  $2.42
 blog                  $0.92
 Deleted projects (2)  $0.01
 ```
@@ -383,9 +383,11 @@ production. A table without rows is left out. Projects are listed by cost,
 largest first. A project whose cost rounds to $0.00 is left out, and the
 projects the account no longer has are summed into the last line.
 
-CPU is shown in vCPU-hours, Memory and Volume in GiB-hours, and Network in
-GiB, or MiB or KiB below one GiB. Amounts are in US dollars, to the cent; one
-under a cent is shown to four decimals.
+CPU is the time the services used, in vCPU-hours, and Memory what they had in
+use, in GiB-hours. Neither counts the [size](/resources/service#size) set for
+them. Volume is the volumes' size, in GiB-hours, and Network the data sent to
+the internet, in GiB, or MiB or KiB below one GiB. Amounts are in US dollars,
+to the cent; one under a cent is shown to four decimals.
 
 The rows after `total` are the account's credit now. They come with the current
 month, without `--project`:
@@ -411,10 +413,10 @@ row.
 Service           CPU         Memory       Network    Volume    Total
 worker            0.1 vCPU·h  10 GiB·h     0 GiB      0 GiB·h   $0.15
                   $0.0029     $0.14        $0.00      $0.00
-web               3.1 vCPU·h  137.5 GiB·h  2.3 GiB    0 GiB·h   $2.41
-                  $0.09       $1.98        $0.35      $0.00
-Deleted services  0 vCPU·h    0 GiB·h      153.6 MiB  16 GiB·h  $0.03
-                  $0.00       $0.00        $0.02      $0.01
+web               3.1 vCPU·h  137.5 GiB·h  2.3 GiB    0 GiB·h   $2.25
+                  $0.09       $1.98        $0.18      $0.00
+Deleted services  0 vCPU·h    0 GiB·h      153.6 MiB  16 GiB·h  $0.02
+                  $0.00       $0.00        $0.01      $0.01
 ```
 
 ## Log output
