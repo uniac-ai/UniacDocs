@@ -146,7 +146,7 @@ storage state in [Volume states](/resources/volume#states).
 | `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
 | `deploying` | The in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
-| `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
+| `instance` | One row per instance of any version of the service: its key, then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c-3d2a-4c47-9e61-2f8d7a90c3b4 healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1-6c4e-4f0b-8a35-71d0c2e9b846 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
 | `endpoint` | `<type> <address> → :<container-port>`; type and container port are omitted when unavailable. |
 | Indented `volume` | `<name> at <mount-path>` on a service. |
 | `hold` | A platform hold code. |
