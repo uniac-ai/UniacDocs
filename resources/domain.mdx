@@ -68,20 +68,20 @@ the charge is paid. An account has at most 10 purchases `requested` or `awaiting
 at once; a decision, either way, frees a place.
 
 A purchase is decided only in the dashboard, by a person signed in to it.
-The dashboard's bell lists the pending approvals, and its **Approvals** page,
-[`https://uniac.ai/approvals`](https://uniac.ai/approvals), lists them with
+The dashboard's bell lists the pending approvals, and its **Notifications** panel,
+[`https://uniac.ai/notifications`](https://uniac.ai/notifications), lists them with
 **Approve** and **Decline**. Each states the name, the one-year price and the
 yearly renewal price, as in `Buy example.com for one year for $10.99. It
 renews each year at the registrar's renewal price, $10.99 today, while
 auto-renew is on.` The **Domains** page,
 [`https://uniac.ai/domains`](https://uniac.ai/domains), lists the account's
 domains: it retries a failed purchase, turns an active domain's auto-renew on
-or off, and opens the Approvals page for a purchase awaiting approval.
+or off, and opens Notifications for a purchase awaiting approval.
 
 | Phase | Meaning | Next step |
 |---|---|---|
 | `requested` | The name's availability and price are being read at the registrar. | Wait. |
-| `awaiting_approval` | The price is known, and the purchase waits for a person's decision. | Approve or decline it on the dashboard's Approvals page. |
+| `awaiting_approval` | The price is known, and the purchase waits for a person's decision. | Approve or decline it in the dashboard's Notifications. |
 | `awaiting_payment` | Approved; the charge is being collected. | Wait. |
 | `registering` | Paid; the domain is being registered. | Wait. |
 | `active` | The account holds the domain until its expiry, and records when it was registered. | Turn [auto-renew](#renewal) off or on. |
