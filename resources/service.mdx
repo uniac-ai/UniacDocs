@@ -240,22 +240,26 @@ healthy; connections that arrive before the application listens on its port
 are refused. The platform restarts a container whose process exits, and the
 instance is `unhealthy` until the process runs again. Restarts wait 2 seconds,
 doubling each time up to 2 minutes, and the wait starts over once the process
-has run for a minute.
+has run for a minute. After 5 starts in a row that each exit or fail within a
+minute, the instance is `failed`, and the platform places it again after a
+wait of 10 seconds, doubling with each placement in a row that ends so up to 5
+minutes; the wait starts over once a placement has lasted 10 minutes. The
+instance is `starting` while it waits.
 
 | Status | Meaning |
 |---|---|
 | `starting` | The replica is waiting for placement, or its container is starting. |
 | `healthy` | The container has started and its process runs. |
 | `unhealthy` | The container has started and its process is not running, such as between restarts. |
-| `failed` | The container could not start and has never run; the platform keeps starting it. |
+| `failed` | The container exited or could not start 5 times in a row, each within a minute; the platform places the instance again after a wait. |
 | `terminating` | The replica is being stopped. |
 | `unknown` | The platform cannot observe the instance at the moment. |
 
 An instance also reports when its container started.
 
 Each instance has a key, a UUID the platform assigns, which it keeps for its
-life. The platform can move an instance to another node, and the instance
-keeps its key. A new deployment version, a change in place that replaces the
+life. The platform can move an instance to another node or place it again,
+and the instance keeps its key. A new deployment version, a change in place that replaces the
 replicas, such as a size change, and a scale-up start instances with new
 keys.
 
@@ -272,8 +276,8 @@ Logs belong to the instance's placement on its node and are removed with it:
 when a deployment replaces the instance, by a new version or a change in
 place, when a scale-down, a pause
 at zero replicas or the service's deletion removes the instance. When the
-platform moves an instance to another node, the instance's runs start over
-there.
+platform moves an instance to another node, or places it again after its
+container kept failing, the instance's runs start over.
 
 ### Exec
 
