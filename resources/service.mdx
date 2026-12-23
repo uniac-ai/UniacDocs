@@ -243,8 +243,9 @@ doubling each time up to 2 minutes, and the wait starts over once the process
 has run for a minute. After 5 starts in a row that each exit or fail within a
 minute, the instance is `failed`, and the platform places it again after a
 wait of 10 seconds, doubling with each placement in a row that ends so up to 5
-minutes; the wait starts over once a placement has lasted 10 minutes. The
-instance is `starting` while it waits.
+minutes; the wait starts over once a placement has lasted 10 minutes. While it
+waits, the instance stays `failed`, and its [logs](#logs) keep the output of its
+last two runs.
 
 | Status | Meaning |
 |---|---|
