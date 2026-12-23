@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.51.
+This reference describes release 0.3.52.
 
 ## Invocation
 
@@ -56,13 +56,13 @@ its exit code.
 
 ## Local initialization
 
-`init` runs offline and writes `version: 0.0.1` and a prebuilt-image service definition named
-`<name>-definition` and a private deployment declaration `<name>` that
-instantiates it. It prompts for the service name, previews the file and asks
-for confirmation; end-of-input accepts the defaults. The default name comes
-from the directory name, with `app` as the fallback. `init` stops when the
-directory already has a `uniac.yaml`. `npm create @uniac@latest` runs
-`uniac init` through the `@uniac/create` package.
+`init` runs offline and writes a `uniac.yaml` that declares one private
+service `<name>` from a prebuilt image. It prompts for the service name,
+previews the file and asks for confirmation; end-of-input accepts the
+defaults. The default name comes from the directory name, with `app` as the
+fallback. `init` stops when the directory already has a `uniac.yaml`.
+`npm create @uniac@latest` runs `uniac init` through the `@uniac/create`
+package.
 
 ## Local project ownership
 
@@ -173,7 +173,7 @@ before it stay. Deployment waits on no hostname: after the release, it reads
 each declared route again and
 [reports](/cli/output#domains-routes-and-approvals) where each stands.
 
-For each service's [source](/resources/service#service-definition), deployment
+For each service's [source](/resources/service#configuration), deployment
 pulls the prebuilt image using local Docker credentials or builds from the
 current working tree. The build context's `.dockerignore` filters its input.
 Builds run on every deployment and use Docker's layer cache, and within one

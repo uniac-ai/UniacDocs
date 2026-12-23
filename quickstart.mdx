@@ -11,20 +11,16 @@ Docker daemon, and [account access](/cli/authentication). This `uniac.yaml`,
 beside the `Dockerfile`, declares the service and its public HTTP endpoint:
 
 ```yaml
-version: 0.0.1
+version: 0.0.2
 runtime: yaml
 resources:
-  api_definition:
+  api:
     type: service
     build: .
-  api:
-    type: deployment
-    from: api_definition
     public_ports: [{ port: 8080, type: http }]
 ```
 
-The `api` deployment declaration instantiates `api_definition` as the service
-`api`. [Composition in YAML](/composition/yaml) describes the format.
+[Composition in YAML](/composition/yaml) describes the format.
 
 ## Destination and deployment
 

@@ -1,6 +1,6 @@
 ---
 title: "Composition in YAML"
-description: "The uniac.yaml format: its fields and version, workspaces and packages, service definitions, deployment declarations and routes, validation, and the generated description."
+description: "The uniac.yaml format: its fields and version, services and routes, workspaces and packages, validation, and the generated description."
 ---
 
 ## File format
@@ -9,8 +9,8 @@ The document is a mapping with these top-level fields:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `version` | No | The version of this format, written x.y.z: `0.0.1`. See [File version](#file-version). |
-| `resources` | Unless `workspace` is present | Mapping of resource names to typed definitions; may be empty in a workspace document. |
+| `version` | Yes | The version of this format, written x.y.z: `0.0.2`. See [File version](#file-version). |
+| `resources` | Unless `workspace` is present | Mapping of resource names to typed declarations; may be empty in a workspace document. |
 | `workspace` | No | Workspace metadata and included package directories. |
 | `runtime` | No | Composition format: `yaml`, the default. |
 
@@ -18,44 +18,101 @@ Unknown fields are rejected at every level. Every resource requires `type`:
 
 | `type` | What it declares | Its fields |
 |---|---|---|
-| `service` | A reusable service definition, for stateless execution. | [Service definition](/resources/service#service-definition) |
-| `singleton` | A reusable service definition, for singleton execution. | [Service definition](/resources/service#service-definition) |
-| `deployment` | A service of the project, instantiated from a definition in the same file. | [Deployment declaration](/resources/service#deployment-declaration) |
+| `service` | A service of the project, for stateless execution. | [Service configuration](/resources/service#configuration) |
+| `singleton` | A service of the project, for singleton execution. | [Service configuration](/resources/service#configuration) |
 | `route` | Hostnames that serve a service's HTTP. | [Routes](/resources/domain#routes) |
 
-Resource names match `^[a-z0-9]+(?:(?:__?|-+)[a-z0-9]+)*$` and are unique
-within the file, so a definition and its deployment declaration have different
-names. A deployment declaration's name is its service's name and private
+Resource names are unique within the file. A service's name is also its private
 hostname, and a route's name is its name in the project. Each is one DNS
 label: lowercase letters, digits and dashes, starting and ending with a letter
 or digit, at most 63 characters. `localhost`, `ip6-localhost` and
 `ip6-loopback` name loopback inside every container and are not service names.
 
-Renaming a deployment declaration names a different service, with its own
-hostname, reference target and volume names. The service deployed under the
-earlier name, and its data, stay in the project.
+Renaming a service names a different one, with its own hostname, reference
+target and volume names. The service deployed under the earlier name, and its
+data, stay in the project.
+
+Every declared service runs. Services that share fields can use YAML's anchors
+and merge keys, and what a service states itself replaces the merged value of
+the same field:
+
+```yaml
+version: 0.0.2
+resources:
+  emails: &worker
+    type: service
+    build: ./worker
+    env: { QUEUE: emails }
+    replicas: 2
+  reports:
+    <<: *worker
+    env: { QUEUE: reports }
+```
 
 ## File version
 
 `version` states which version of this format a file is written in: three
 whole numbers joined by dots, x.y.z, none with a leading zero, such as
-`version: 0.0.1`. Quoting it is the same. A file without it is version
+`version: 0.0.2`. Quoting it is the same. A file without it is version
 0.0.1, and each file of a workspace states its own. Versions are compared
 by their numbers, first to last.
 
-| Version | CLI release that reads it | How a file gets to it |
+| Version | CLI releases that read it | How a file gets to it |
 |---|---|---|
-| 0.0.1 | 0.3.48 or later | Write `version: 0.0.1` as a top-level line, in place of any other `version` line. The rest of the file stays as it is, and so does what it deploys. |
+| 0.0.2 | 0.3.52 or later | From 0.0.1, by [these changes](#files-of-the-earlier-version). |
+| 0.0.1 | 0.3.51 or earlier | The first version. |
 
-A file that states its version needs that release wherever it is deployed
-from, CI included. An earlier release refuses the line: update the CLI there
-with `npm install -g @uniac/cli`, and keep the line. From that release on, the
-CLI's message for a refused version says what to change, and for a version
-newer than the CLI it is to update the CLI and leave the file as it is.
+A CLI release reads one version. It refuses a file of another before it builds
+or deploys anything, and its message says what to change; for a version newer
+than its own, that is to update the CLI with `npm install -g @uniac/cli` and
+leave the file as it is. A converted file needs the newer release wherever it
+is deployed from, CI included.
 
 The version changes only with a change that breaks existing files, and then
 its last number rises. An optional field added to the format leaves it as it
 is.
+
+### Files of the earlier version
+
+In version 0.0.1 a service takes two resources: a `service` or `singleton`
+that describes it, and a `type: deployment` that runs it under its own name
+and points to the first with `from`. In version 0.0.2 it is one resource with
+the fields of both:
+
+```yaml
+# 0.0.1
+resources:
+  cache_definition:
+    type: singleton
+    image: redis:7-alpine
+    volumes: [{ name: data, size_gb: 1, mount_path: /data }]
+  cache:
+    type: deployment
+    from: cache_definition
+    replicas: 1
+```
+
+```yaml
+# 0.0.2
+resources:
+  cache:
+    type: singleton
+    image: redis:7-alpine
+    volumes: [{ name: data, size_gb: 1, mount_path: /data }]
+    replicas: 1
+```
+
+1. Keep the name of each `type: deployment` resource. It is the service's
+   name, and its volume is named after it, here `cache.data`. Under another
+   name, the next deployment creates a new service with a new, empty volume.
+2. In that resource, replace `type: deployment` and `from` with every field of
+   the resource that `from` names, its `type` included.
+3. Delete each resource that a `from` named, and each `service` or `singleton`
+   that none named. One that stays is a service of its own.
+4. Write `version: 0.0.2` as a top-level line, in every file of the workspace.
+
+The converted file has the same [digest](#generated-description), and
+deploying it changes nothing.
 
 ## Workspaces and packages
 
@@ -64,7 +121,7 @@ containing directory and subtree, and combines its root's `resources` and each
 included directory's `uniac.yaml` into one project.
 
 ```yaml
-version: 0.0.1
+version: 0.0.2
 workspace:
   name: payments
   description: Payments API and background processing
@@ -85,12 +142,11 @@ globs and nested workspaces are rejected, and every manifest below the root is
 listed in `includes`. A manifest outside any workspace owns a standalone
 project.
 
-Resource names, `from` lookups and environment references are local to each
-package, and the root's `resources` form a package of their own. Different
-packages may reuse definition names; service names and route names are unique
-across the project.
+Environment references are local to each package, and the root's `resources`
+form a package of their own. Service names and route names are unique across
+the project.
 
-Deploying a project includes every deployment declaration and route of its
+Deploying a project includes every service and route of its
 root and included packages, and removing a declaration
 [deletes nothing](/#project-lifetime). The project it deploys to is selected
 outside this file.
@@ -102,15 +158,17 @@ It assumes `api/Dockerfile` builds an application listening on port 8080 that
 uses `CACHE_URL` to connect to Redis.
 
 ```yaml
-version: 0.0.1
+version: 0.0.2
 runtime: yaml
 resources:
-  api_definition:
+  api:
     type: service
     build: ./api
     env:
       CACHE_URL: "redis://${{cache.host}}:6379"
-  cache_definition:
+    replicas: 2
+    public_ports: [{port: 8080, type: http}]
+  cache:
     type: singleton
     image: redis:7-alpine
     start_command: "redis-server --appendonly yes"
@@ -118,32 +176,23 @@ resources:
       - name: data
         size_gb: 1
         mount_path: /data
-  api:
-    type: deployment
-    from: api_definition
-    replicas: 2
-    public_ports: [{port: 8080, type: http}]
-  cache:
-    type: deployment
-    from: cache_definition
-    public_ports: []
 ```
 
 The project gets two services. `api` runs two replicas and is public over
 HTTP; `cache` has no public endpoint, and is reached within the project's
 private network. The [reference](/resources/service#references)
-`${{cache.host}}` names the service, not its definition, and so does the
-volume's project-scoped name, `cache.data`.
+`${{cache.host}}` names it, and so does its volume's project-scoped name,
+`cache.data`.
 
 ## Validation
 
 Local validation checks ownership, included manifests, each file's version
-and schema, resource names, deployment declarations, replica counts, endpoint
-ports, volume sizes and mount paths, environment variable counts and lengths,
-`from` references, and the shape of each route. Composition then checks service
-and route names across the project, build-source paths on disk, composed volume
-names, and [environment references](/resources/service#resolution). At least
-one deployment declaration is required to produce a deployable description.
+and schema, resource names, replica counts, endpoint ports, volume sizes and
+mount paths, environment variable counts and lengths, and the shape of each
+route. Composition then checks service and route names across the project,
+build-source paths on disk, composed volume names, and
+[environment references](/resources/service#resolution). At least one service
+is required to produce a deployable description.
 
 When the deployment applies the description, the platform rejects a service's
 [size](/resources/service#size) outside its range, and decides whether the
@@ -158,7 +207,7 @@ environment templates, whose references stay unresolved until deployment, and
 runtime configuration. `image` becomes `container.source.ref` and `build`
 becomes `container.source.build`, with its paths normalized relative to the
 project root and omitted at their defaults, so an all-defaults build is `{}`.
-A `type: singleton` definition adds `kind: singleton`. A volume is one `volume`
+A `type: singleton` service adds `kind: singleton`. A volume is one `volume`
 object with its project-scoped name, `size_gb` and `mount_path`. Routes are
 applied beside the description and are not part of it.
 

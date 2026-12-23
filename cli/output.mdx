@@ -66,10 +66,9 @@ description, and the digest of its
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, volumes,
 a declared replica count and a declared size, grouped by package for a
-workspace. `--full`
-adds environment values, the start command, and the source definition's
-name. `Routes` follows when the project declares any, then, once each, the
-domains its routes name that the account does not have:
+workspace. `--full` adds environment values and the start command. `Routes`
+follows when the project declares any, then, once each, the domains its routes
+name that the account does not have:
 
 ```text
 Routes
@@ -84,8 +83,7 @@ account has none of is not named: <reason>`.
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
 package's relative `path`. The root package is `.`. `declarations` associates
-each `service` with its `package`, its `deployment` declaration, which has the
-service's name, and its `from` definition.
+each `service` with its `package`.
 `deployable` is the complete generated description, with environment and
 start-command fields whether or not `--full` is supplied.
 

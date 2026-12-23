@@ -5,10 +5,9 @@ description: "A volume is durable storage with a project-scoped identity. Its da
 
 ## Configuration
 
-A singleton service can declare one volume, in its definition's `volumes`
-list. Omitted, `null` or `[]`, the list declares none. The
-[example composition](/composition/yaml#example-composition) has a volume for
-Redis.
+A singleton service can declare one volume, in its `volumes` list. Omitted,
+`null` or `[]`, the list declares none. The [example
+composition](/composition/yaml#example-composition) has a volume for Redis.
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -16,9 +15,7 @@ Redis.
 | `size_gb` | Yes | Minimum size in GiB: a number from 1 to 4096 after truncation toward zero. [Growth](#growth) describes a later deployment that declares another. |
 | `mount_path` | Yes | Absolute path other than `/`, with no `.` or `..` segments, repeated slashes, or trailing slash, outside `/proc`, `/sys` and `/dev`, and other than `/etc/resolv.conf`. |
 
-The resulting project-scoped name is `<service>.<name>`, up to 127
-characters, where `<service>` is the name of the deployment declaration that
-instantiates the definition.
+The resulting project-scoped name is `<service>.<name>`, up to 127 characters.
 
 ## Lifecycle
 
@@ -26,7 +23,7 @@ Declaring a new volume name provisions storage and binds the volume to the
 service; declaring an existing volume that no service is bound to binds it.
 A volume is bound to one service at a time. A deployment that keeps the
 volume name reuses its data, including when its mount path changes. A
-deployment whose definition no longer lists the volume, and deleting the
+deployment whose declaration no longer lists the volume, and deleting the
 service, unbind the volume and keep its data. A fresh volume contains `lost+found`.
 
 Deleting a volume requires name confirmation and destroys its data; it is
