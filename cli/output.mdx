@@ -7,8 +7,8 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the lines on files without a [`version`](/composition/yaml#file-version) and on [outdated skill copies](#outdated-skill-copy). |
-| `plan` | The preview, or JSON with `--json`. | Errors, and the same two lines. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress. |
+| `plan` | The preview, or JSON with `--json`. | Errors. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
