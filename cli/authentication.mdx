@@ -52,7 +52,7 @@ image work and uses it throughout the operation.
 
 | Invocation | Result |
 |---|---|
-| `uniac auth status` | Print each stored session's platform, token issuer, identity and expiry time, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` when no platform rejects its session, and fail when none are stored or a platform rejects one. |
+| `uniac auth status` | Print the platform, token issuer, identity and expiry time of the credential in `UNIAC_ACCESS_TOKEN`, when it is set, then of each stored session, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` above the stored sessions when no platform rejects its session. Fail when there is no credential, or when a platform rejects the one in `UNIAC_ACCESS_TOKEN` or a stored session. |
 | `uniac auth token` | Print the credential selected for the platform, `UNIAC_ACCESS_TOKEN` included; fail when none is locally usable. |
 | `uniac auth logout` | Remove all stored sessions from this machine. Issued tokens stay valid at the platform until they expire. |
 
