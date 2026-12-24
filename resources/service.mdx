@@ -122,7 +122,9 @@ name and a plaintext string value, which can contain [references](#references)
 to the service's own configuration or to another service declared in the same
 package. Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
 builtin reference. A service accepts at most 64 declared variables, with names
-up to 128 characters and values up to 4096 characters.
+up to 128 characters and values up to 4096 characters. One deploy of a service,
+its variables' values included, holds at most 50,000 opening brackets, `[` and
+`{` counted together.
 
 Declared values are stored with the deployment as written, and the dashboard
 shows the newest version's values.
