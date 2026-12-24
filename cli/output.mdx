@@ -7,14 +7,14 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the lines on files without a [`version`](/composition/yaml#file-version) and on [outdated skill copies](#outdated-skill-copy). |
-| `plan` | The preview, or JSON with `--json`. | Errors, and the same two lines. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress. |
+| `plan` | The preview, or JSON with `--json`. | Errors. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
 | `env set`, `env unset` | The outcome or an error block. | |
-| `usage`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `logs` | Instance output. | Notices and error blocks. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
@@ -47,31 +47,27 @@ whether it succeeds or fails.
 ## Too many requests
 
 When the platform answers a request with HTTP 429 and says how long to wait,
-the command waits that long, sends the same request again and goes on, for up
-to one minute of waiting in all for each request. As a request starts to wait,
-one line goes to stderr, among the progress lines of a `deploy` that shows them:
+the command waits and sends the request again, for up to one minute of waiting
+per request. One line on stderr says so when the first wait starts:
 
 ```text
 Too many requests (limit account_changes): trying again in 3s, as the platform asks.
 ```
 
-The parentheses name the limit that was reached, when the platform names it.
-Every command that contacts a platform can write the line, `exec` included.
+The parentheses name the limit, when the platform does. Every command that
+contacts a platform can write the line, `exec` included.
 
-A refusal is reported at once, with the
-[exit code](#errors-and-exit-codes) of a refused request, when it gives no
-time, when the wait would pass the minute, and when the limit is on what is open
-at once, such as an account's log reads. A command that is already waiting for
-the platform to finish, such as `deploy` or a delete, goes on waiting when one
-of its reads is refused.
+The command reports the refusal at once when it gives no time, when the wait
+would pass the minute, and when the limit is on what is open at once, such as
+log reads. A `deploy` or a delete that is following its change goes on when a
+read is refused.
 
 ## Outdated skill copy
 
-`uniac version` writes this line to stderr, and `plan` and `deploy` write it
-after the line on files without a [`version`](/composition/yaml#file-version):
+`uniac version` writes this line to stderr:
 
 ```text
-A copy of the uniac agent skill that states no version is outdated. Update it: https://docs.uniac.ai/setup
+A copy of the uniac agent skill that states no version is outdated. The user can update it: https://docs.uniac.ai/setup
 ```
 
 The CLI does not read an agent's copy of the skill, so the line is the same
@@ -87,10 +83,9 @@ description, and the digest of its
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, volumes,
 a declared replica count and a declared size, grouped by package for a
-workspace. `--full`
-adds environment values, the start command, and the source definition's
-name. `Routes` follows when the project declares any, then, once each, the
-domains its routes name that the account does not have:
+workspace. `--full` adds environment values and the start command. `Routes`
+follows when the project declares any, then, once each, the domains its routes
+name that the account does not have:
 
 ```text
 Routes
@@ -105,8 +100,7 @@ account has none of is not named: <reason>`.
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
 package's relative `path`. The root package is `.`. `declarations` associates
-each `service` with its `package`, its `deployment` declaration, which has the
-service's name, and its `from` definition.
+each `service` with its `package`.
 `deployable` is the complete generated description, with environment and
 start-command fields whether or not `--full` is supplied.
 
@@ -130,8 +124,8 @@ a report and project or service rows.
 
 ### Per-service release outcomes
 
-Each `release` block identifies the service, its package and its deployment
-declaration. It records whether the image was pushed, the
+Each `release` block identifies the service and, as `declaration`, its package
+and name. It records whether the image was pushed, the
 submission outcome, the returned deployment ID and task ID, when there is a
 task, whether service state was read, and any failure phase or warnings.
 
@@ -234,6 +228,34 @@ release outcomes only.
 
 Platform warnings are passed through, including unresolved
 [environment references](/resources/service#environment-and-references).
+
+## Project list output
+
+`project list` prints a block for each project of the account, in name order,
+after a `platform` row when the platform differs from production:
+
+```text
+project    blog
+  slug     a1b2c3d4
+  created  2026-12-20T17:05:09Z
+
+project    shop
+  slug     q7w2e9r4
+  created  2026-12-02T09:30:00Z
+  linked   to /home/me/shop
+```
+
+| Row | Representation |
+|---|---|
+| `project` | The project's name. |
+| `slug` | The project's assigned identifier. |
+| `created` | When it was created, RFC 3339 in UTC. |
+| `linked` | On the project that the current directory is [linked](/cli/overview#project-selection) to: the root of the local project the directory is in. Absent when the link is to a project on another platform. |
+| `warning` | Above the blocks: why the link of the current directory could not be read. |
+
+An account without projects prints `This account has no projects.`, or
+`This account has no projects on <platform-url>.` when the platform differs
+from production.
 
 ## Domains, routes and approvals
 
@@ -552,8 +574,8 @@ and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`, `env`,
-`service delete`, `volume delete`, `project delete`, `usage`, and the
-`domain`, `route` and `approval` commands:
+`service delete`, `volume delete`, `project list`, `project delete`, `usage`,
+and the `domain`, `route` and `approval` commands:
 
 | Exit | Code | Condition |
 |---|---|---|

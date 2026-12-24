@@ -57,8 +57,8 @@ knowledge is a prerequisite or side effect, and document that instead.
 Permission, communication, and execution policies belong to the agent's
 managing layer. Product confirmation controls are facts about the interface.
 
-The overview develops the system model — including what runs and how reusable
-definitions become running instances — before the composition format and the
+The overview develops the system model — including what runs and how a
+declaration becomes a running service — before the composition format and the
 CLI; a glossary or topic catalog does not establish those relationships. The
 overview, composition and resource pages describe the system independently of
 the CLI and link only to each other; links among the setup, quickstart and CLI

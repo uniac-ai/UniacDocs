@@ -228,8 +228,7 @@ waits for a person again.
 A route belongs to a project and serves the HTTP of one of its services at a
 domain the account has and names under it. In
 [`uniac.yaml`](/composition/yaml), it is a resource of `type: route` beside the
-service definitions and deployment declarations, and its name is unique within
-the project:
+services, and its name is unique within the project:
 
 ```yaml
 storefront:
@@ -244,7 +243,7 @@ storefront:
 |---|---|---|
 | `domain` | Yes | A domain the account has, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each the domain or a name under it, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
-| `service` | Yes | The name of the project's service that receives the hostnames' HTTP: a deployment declaration in any of the project's packages. |
+| `service` | Yes | The name of the project's service that receives the hostnames' HTTP, declared in any of the project's packages. |
 | `port` | Yes | The service's listen port, an integer from 1 to 65535. |
 | `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service empties the route's [cache](#caching) once it has replaced the instances. |
 

@@ -41,7 +41,7 @@ otherwise the stored session for the platform it addresses:
 | Commands | Platform |
 |---|---|
 | `deploy`, `status`, `logs`, `exec`, `env`, `route`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
-| `project create`, `project delete`, `link`, `usage`, `domain`, `approval` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
+| `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
 
 `UNIAC_ACCESS_TOKEN` is used as given. A stored token is usable until 60
 seconds before the expiry that sign-in set; after it, a new `login` replaces
@@ -52,7 +52,7 @@ image work and uses it throughout the operation.
 
 | Invocation | Result |
 |---|---|
-| `uniac auth status` | Print each stored session's platform, token issuer, identity and expiry time, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` when no platform rejects its session, and fail when none are stored or a platform rejects one. |
+| `uniac auth status` | Print the platform, token issuer, identity and expiry time of the credential in `UNIAC_ACCESS_TOKEN`, when it is set, then of each stored session, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` above the stored sessions when no platform rejects its session. Fail when there is no credential, or when a platform rejects the one in `UNIAC_ACCESS_TOKEN` or a stored session. |
 | `uniac auth token` | Print the credential selected for the platform, `UNIAC_ACCESS_TOKEN` included; fail when none is locally usable. |
 | `uniac auth logout` | Remove all stored sessions from this machine. Issued tokens stay valid at the platform until they expire. |
 
