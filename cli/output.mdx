@@ -44,6 +44,27 @@ since its output is the remote command's own. The line is a warning: the
 command runs as it would without it, with the same stdout and exit code,
 whether it succeeds or fails.
 
+## Too many requests
+
+When the platform answers a request with HTTP 429 and says how long to wait,
+the command waits that long, sends the same request again and goes on, for up
+to one minute of waiting in all for each request. As a request starts to wait,
+one line goes to stderr, among the progress lines of a `deploy` that shows them:
+
+```text
+Too many requests (limit account_changes): trying again in 3s, as the platform asks.
+```
+
+The parentheses name the limit that was reached, when the platform names it.
+Every command that contacts a platform can write the line, `exec` included.
+
+A refusal is reported at once, with the
+[exit code](#errors-and-exit-codes) of a refused request, when it gives no
+time, when the wait would pass the minute, and when the limit is on what is open
+at once, such as an account's log reads. A command that is already waiting for
+the platform to finish, such as `deploy` or a delete, goes on waiting when one
+of its reads is refused.
+
 ## Outdated skill copy
 
 `uniac version` writes this line to stderr, and `plan` and `deploy` write it
@@ -544,7 +565,7 @@ The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, or a newer deployment superseded this one. The message gives the reason. |
-| 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
+| 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
 | 70 | `internal` | Unclassified failure, including unanswered input in the picker of `deploy`. |
 
