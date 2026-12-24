@@ -18,7 +18,7 @@ its exit code.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every deployment and route in the owning project. |
+| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every service and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
 | `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
@@ -76,10 +76,10 @@ project as starting from the root. Without a workspace, the nearest ancestor
 `uniac.yaml` that declares `workspace` can contain it; discovery reads the
 others' top-level keys alone.
 
-These commands validate manifest structure and workspace membership: an
-unlisted manifest below a workspace and a nested workspace are errors.
-Deployable workloads and buildable sources are requirements of `plan` and
-`deploy`, and Docker of `deploy` alone.
+These commands validate workspace membership: an unlisted manifest below a
+workspace and a nested workspace are errors. `plan` and `deploy` alone read and
+validate what the manifests declare, and require deployable workloads and
+buildable sources. Docker is a requirement of `deploy` alone.
 
 ## Project selection
 
@@ -133,8 +133,8 @@ select it as follows:
 
 ## Planning and deployment
 
-`plan` and `deploy` always cover the whole project: every deployment
-declaration and route of its root and included packages.
+`plan` and `deploy` always cover the whole project: every service and route of
+its root and included packages.
 
 `plan` performs [description validation](/composition/yaml#validation)
 locally and needs no Docker. For a project with routes, it reads the account's
@@ -146,9 +146,9 @@ specifies.
 
 `plan` and `deploy` check each file's
 [version](/composition/yaml#file-version) before the rest of the file. A version
-they do not read is a description failure whose message names the file and says
-what to change. The other commands need only the project's link, and work with a
-file of any version.
+they do not read is a description failure whose message names every such file
+and says what to change in each. The other commands need only the project's
+link, and work with a file of any version.
 
 `deploy` repeats this planning before authentication or remote activity. It
 additionally requires credentials for the target project's platform, a

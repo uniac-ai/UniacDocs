@@ -83,7 +83,7 @@ and points to the first with `from`. In version 0.0.2 it is one resource with
 the fields of both:
 
 ```yaml
-# 0.0.1
+version: 0.0.1
 resources:
   cache_definition:
     type: singleton
@@ -96,7 +96,7 @@ resources:
 ```
 
 ```yaml
-# 0.0.2
+version: 0.0.2
 resources:
   cache:
     type: singleton
@@ -123,12 +123,13 @@ resources:
 5. Write `version: 0.0.2` as a top-level line in place of any other version, in
    every file of the workspace.
 
-`uniac plan` lists what step 4 changes in a file, with the line of each.
+One run of `uniac plan` names every file of the project that has to change, and
+lists what step 4 changes in each, by line.
 
 The converted file has the same [digest](#generated-description), and
 deploying it does what deploying the earlier file would. `uniac plan` prints
 that digest as `Artifact`, and `npx -y @uniac/cli@0.3.51 plan` prints it for
-the file as it was.
+the file as it was, so run that before the change.
 
 ## Workspaces and packages
 
