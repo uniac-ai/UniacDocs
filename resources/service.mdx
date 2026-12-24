@@ -3,16 +3,12 @@ title: "Service"
 description: "A service is a named application component within a project. Each of its replicas runs a container from an OCI image, supplied directly or built from a Dockerfile."
 ---
 
-## Definitions and deployments
+## Services and replicas
 
-A **service definition** supplies reusable image and runtime configuration.
-A **deployment declaration** instantiates it as a service in the target
-project, named by the declaration. Several declarations can instantiate one
-definition, each as its own service.
-
-A service's **replicas** are its running containers. The image supplies the
-application and its runtime dependencies; Uniac adds none of its own. The
-service's identity persists across replica replacements and
+A service is declared under its name, with the image it runs and its runtime
+configuration. A service's **replicas** are its running containers. The image
+supplies the application and its runtime dependencies; Uniac adds none of its
+own. The service's identity persists across replica replacements and
 [deployment versions](#runtime-and-deployment-versions).
 
 A stateless service can run several replicas behind that identity. A singleton
@@ -25,44 +21,35 @@ before its successor starts. Data that must outlive a replica is written to a
 These are the fields of [`uniac.yaml`](/composition/yaml), whose
 [example](/composition/yaml#example-composition) puts them together.
 
-### Service definition
-
 | Field | Required | Meaning |
 |---|---|---|
 | `type` | Yes | `service` for stateless execution, `singleton` for singleton execution. |
-| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. `image: ""` counts as absent. |
+| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
 | `env` | No | Mapping of variable names to string values: [Environment and references](#environment-and-references). |
 | `start_command` | No | A string that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
 | `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
 | `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
+| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
+| `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
 A `vcpu` or `memory_mib` that is not an integer fails locally; one outside its
 range is rejected at deployment.
 
 ### Build source
 
-`build` is a string naming the build root, or an object with these fields. An
-empty string selects the default root; `build: null` is invalid.
+`build` is a string naming the build root, or an object with these fields.
+`build: .` and `build: {}` build the manifest's own directory.
 
 | Field | Required | Meaning | Default |
 |---|---|---|---|
-| `root` | No | Path relative to the defining manifest's directory | `.` |
+| `root` | No | Path relative to the declaring manifest's directory | `.` |
 | `context` | No | Path relative to the build root | The root itself |
 | `dockerfile` | No | Path relative to the build root | `Dockerfile` |
 | `target` | No | Dockerfile stage name | Last stage |
 
 Paths are relative and checked lexically: `root` must stay within the
-defining package directory, and `context` and `dockerfile` within the root.
-
-### Deployment declaration
-
-| Field | Required | Meaning |
-|---|---|---|
-| `type` | Yes | `deployment`. |
-| `from` | Yes | Name of a `service` or `singleton` definition in the same file. |
-| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted or `null`, the service keeps its current count, zero included, and a new service runs one. |
-| `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
+declaring package directory, and `context` and `dockerfile` within the root.
 
 ## Networking and endpoints
 
@@ -78,7 +65,7 @@ port. An application that reads `PORT` gets it from a declared
 ### Public endpoints
 
 A public endpoint forwards incoming traffic to the application's listen port.
-Each entry of a deployment declaration's `public_ports` declares one:
+Each entry of a service's `public_ports` declares one:
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -91,7 +78,7 @@ Each entry of a deployment declaration's `public_ports` declares one:
 | `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
 
 On deployment, a nonempty `public_ports` list replaces the service's public
-endpoints with exactly that list. Omitted, `null` or `[]`, it removes all of
+endpoints with exactly that list. Omitted or `[]`, it removes all of
 them. Both include endpoints set in the dashboard.
 
 An `http` endpoint's hostname is the service's name, a hyphen and a random
@@ -139,10 +126,9 @@ declaration holds the same change, the service stays as it is.
 
 ### References
 
-A reference's scope names a service, independently of its definition
-name. `${{self.VAR}}` names a variable on the declaring service.
-The one builtin, `host`, is the referenced service's internal hostname, which
-is its name: `${{cache.host}}` is `cache`.
+A reference's scope names a service. `${{self.VAR}}` names a variable on the
+declaring service. The one builtin, `host`, is the referenced service's
+internal hostname, which is its name: `${{cache.host}}` is `cache`.
 
 References have this grammar:
 

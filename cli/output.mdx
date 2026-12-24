@@ -7,8 +7,8 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the lines on files without a [`version`](/composition/yaml#file-version) and on [outdated skill copies](#outdated-skill-copy). |
-| `plan` | The preview, or JSON with `--json`. | Errors, and the same two lines. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress. |
+| `plan` | The preview, or JSON with `--json`. | Errors. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
@@ -46,11 +46,10 @@ whether it succeeds or fails.
 
 ## Outdated skill copy
 
-`uniac version` writes this line to stderr, and `plan` and `deploy` write it
-after the line on files without a [`version`](/composition/yaml#file-version):
+`uniac version` writes this line to stderr:
 
 ```text
-A copy of the uniac agent skill that states no version is outdated. Update it: https://docs.uniac.ai/setup
+A copy of the uniac agent skill that states no version is outdated. The user can update it: https://docs.uniac.ai/setup
 ```
 
 The CLI does not read an agent's copy of the skill, so the line is the same
@@ -66,10 +65,9 @@ description, and the digest of its
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, volumes,
 a declared replica count and a declared size, grouped by package for a
-workspace. `--full`
-adds environment values, the start command, and the source definition's
-name. `Routes` follows when the project declares any, then, once each, the
-domains its routes name that the account does not have:
+workspace. `--full` adds environment values and the start command. `Routes`
+follows when the project declares any, then, once each, the domains its routes
+name that the account does not have:
 
 ```text
 Routes
@@ -84,8 +82,7 @@ account has none of is not named: <reason>`.
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
 package's relative `path`. The root package is `.`. `declarations` associates
-each `service` with its `package`, its `deployment` declaration, which has the
-service's name, and its `from` definition.
+each `service` with its `package`.
 `deployable` is the complete generated description, with environment and
 start-command fields whether or not `--full` is supplied.
 
@@ -109,8 +106,8 @@ a report and project or service rows.
 
 ### Per-service release outcomes
 
-Each `release` block identifies the service, its package and its deployment
-declaration. It records whether the image was pushed, the
+Each `release` block identifies the service and, as `declaration`, its package
+and name. It records whether the image was pushed, the
 submission outcome, the returned deployment ID and task ID, when there is a
 task, whether service state was read, and any failure phase or warnings.
 
