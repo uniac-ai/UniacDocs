@@ -24,13 +24,13 @@ These are the fields of [`uniac.yaml`](/composition/yaml), whose
 | Field | Required | Meaning |
 |---|---|---|
 | `type` | Yes | `service` for stateless execution, `singleton` for singleton execution. |
-| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. `image: ""` counts as absent. |
+| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
 | `env` | No | Mapping of variable names to string values: [Environment and references](#environment-and-references). |
 | `start_command` | No | A string that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
 | `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
 | `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
-| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted or `null`, the service keeps its current count, zero included, and a new service runs one. |
+| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
 | `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
 A `vcpu` or `memory_mib` that is not an integer fails locally; one outside its
@@ -38,8 +38,8 @@ range is rejected at deployment.
 
 ### Build source
 
-`build` is a string naming the build root, or an object with these fields. An
-empty string selects the default root; `build: null` is invalid.
+`build` is a string naming the build root, or an object with these fields.
+`build: .` and `build: {}` build the manifest's own directory.
 
 | Field | Required | Meaning | Default |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Each entry of a service's `public_ports` declares one:
 | `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
 
 On deployment, a nonempty `public_ports` list replaces the service's public
-endpoints with exactly that list. Omitted, `null` or `[]`, it removes all of
+endpoints with exactly that list. Omitted or `[]`, it removes all of
 them. Both include endpoints set in the dashboard.
 
 An `http` endpoint's hostname is the service's name, a hyphen and a random

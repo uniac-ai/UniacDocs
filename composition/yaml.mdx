@@ -12,9 +12,11 @@ The document is a mapping with these top-level fields:
 | `version` | Yes | The version of this format, written x.y.z: `0.0.2`. See [File version](#file-version). |
 | `resources` | Unless `workspace` is present | Mapping of resource names to typed declarations; may be empty in a workspace document. |
 | `workspace` | No | Workspace metadata and included package directories. |
-| `runtime` | No | Composition format: `yaml`, the default. |
 
-Unknown fields are rejected at every level. Every resource requires `type`:
+Unknown fields are rejected at every level, and so is a field or list item
+without a value: `null`, `""`, or nothing after the colon or dash. Only a
+variable in `env` can be `""`. To omit an optional field, leave out its line.
+Every resource requires `type`:
 
 | `type` | What it declares | Its fields |
 |---|---|---|
@@ -112,8 +114,16 @@ resources:
 3. Delete each resource that a `from` named, and each `service` or `singleton`
    that none named. One that stays is a service of its own. A package with no
    resource left goes, with its entry in `includes`.
-4. Write `version: 0.0.2` as a top-level line in place of any other version, in
+4. Delete `runtime`, and each field or list item without a value. Three are
+   written differently:
+   - An empty variable in `env` becomes `""`.
+   - `build: ""` becomes `build: .`.
+   - Where a merge key (`<<`) beside the empty field would bring that field
+     back, write out the fields in place of the merge key, without that one.
+5. Write `version: 0.0.2` as a top-level line in place of any other version, in
    every file of the workspace.
+
+`uniac plan` lists what step 4 changes in a file, with the line of each.
 
 The converted file has the same [digest](#generated-description), and
 deploying it does what deploying the earlier file would. `uniac plan` prints
@@ -165,7 +175,6 @@ uses `CACHE_URL` to connect to Redis.
 
 ```yaml
 version: 0.0.2
-runtime: yaml
 resources:
   api:
     type: service
@@ -222,6 +231,5 @@ build defaults, YAML formatting, and mapping or exposure-list ordering leave it
 unchanged. Reordering workspace includes or moving an identical checkout to
 another absolute path also preserves the digest. A declared `replicas`,
 `vcpu`, `memory_mib` or build `target` is part of the description even at its
-default; omitting `replicas` and `null` produce the same description. The
-digest excludes source-file and image contents and remotely resolved
-environment values.
+default. The digest excludes source-file and image contents and remotely
+resolved environment values.
