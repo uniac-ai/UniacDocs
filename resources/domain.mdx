@@ -246,7 +246,7 @@ storefront:
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each the domain or a name under it, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP: a deployment declaration in any of the project's packages. |
 | `port` | Yes | The service's listen port, an integer from 1 to 65535. |
-| `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service, or a change in place that replaces its instances, empties the route's [cache](#caching). |
+| `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service empties the route's [cache](#caching) once it has replaced the instances. |
 
 Each of a service's [public endpoints](/resources/service#public-endpoints) is
 also one of the project's routes, which the service's `public_ports` decide.
@@ -332,8 +332,7 @@ more while it fetches a fresh one; a browser keeps it for a minute.
 
 A copy leaves the cache when its lifetime and `stale-while-revalidate` end,
 when the cache needs its room, the least recently used first, when the route
-is [purged](#purge), and after a new version of the route's service, or a
-change in place to its start command, variables, size or volume, has replaced
+is [purged](#purge), and after a new version of the route's service has replaced
 its instances, unless the route sets `purge_on_deploy: false`.
 
 An `http` [public endpoint](/resources/service#public-endpoints)'s address
