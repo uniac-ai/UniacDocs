@@ -63,11 +63,11 @@ by their numbers, first to last.
 | 0.0.2 | 0.3.52 or later | From 0.0.1, by [these changes](#files-of-the-earlier-version). |
 | 0.0.1 | 0.3.51 or earlier | The first version. |
 
-A CLI release reads one version. It refuses a file of another before it builds
-or deploys anything, and its message says what to change; for a version newer
-than its own, that is to update the CLI with `npm install -g @uniac/cli` and
-leave the file as it is. A converted file needs the newer release wherever it
-is deployed from, CI included.
+A CLI release reads one version. `uniac plan` and `uniac deploy` refuse a file
+of another before anything is built or deployed, and their message says what to
+change; for a version newer than the CLI's own, that is to update the CLI with
+`npm install -g @uniac/cli` and leave the file as it is. A converted file needs
+the newer release wherever it is deployed from, CI included.
 
 The version changes only with a change that breaks existing files, and then
 its last number rises. An optional field added to the format leaves it as it

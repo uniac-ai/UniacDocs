@@ -144,9 +144,11 @@ it says so and prints the rest. `--full` expands the text preview; `--json`
 returns the generated description, as [Plan output](/cli/output#plan-output)
 specifies.
 
-The CLI checks each file's [version](/composition/yaml#file-version) before the
-rest of the file. A version it does not read is a description failure whose
-message names the file and says what to change.
+`plan` and `deploy` check each file's
+[version](/composition/yaml#file-version) before the rest of the file. A version
+they do not read is a description failure whose message names the file and says
+what to change. The other commands need only the project's link, and work with a
+file of any version.
 
 `deploy` repeats this planning before authentication or remote activity. It
 additionally requires credentials for the target project's platform, a
