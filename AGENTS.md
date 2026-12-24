@@ -12,6 +12,7 @@ it, and Mintlify's generated `skill.md` is Mintlify's own.
 - Website navigation, redirects and theme: `docs.json`. Its groups provide
   navigation independently of the pages' links.
 - The visual skin: `custom.css`, `logo/`, `favicon.png`.
+- The way from Mintlify's own addresses to docs.uniac.ai: `default-host-redirect.js`.
 - The site name search engines show: `name` in `docs.json`, which Mintlify
   writes into the site's `WebSite` structured data, and the `structuredData`
   in `index.mdx`, which adds `alternateName` to that node by sharing its
