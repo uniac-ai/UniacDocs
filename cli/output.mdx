@@ -14,7 +14,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
 | `env set`, `env unset` | The outcome or an error block. | |
-| `usage`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `logs` | Instance output. | Notices and error blocks. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
@@ -115,7 +115,7 @@ task, whether service state was read, and any failure phase or warnings.
 |---|---|
 | `not attempted` | No registration was initiated for this service. |
 | `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or that of a new version still in progress; observed state is reported separately. |
-| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: any change but the image, or such a change still in progress. |
+| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: another replica count, other public ports or a larger volume, or such a change still in progress. |
 | `unchanged` | The service already runs the declaration; no version is made and there is no task. |
 | `rejected` | Registration received an explicit client-error refusal. |
 | `acceptance unconfirmed` | Registration was attempted without a conclusive response; the server may have accepted it. |
@@ -210,6 +210,34 @@ release outcomes only.
 
 Platform warnings are passed through, including unresolved
 [environment references](/resources/service#environment-and-references).
+
+## Project list output
+
+`project list` prints a block for each project of the account, in name order,
+after a `platform` row when the platform differs from production:
+
+```text
+project    blog
+  slug     a1b2c3d4
+  created  2026-12-20T17:05:09Z
+
+project    shop
+  slug     q7w2e9r4
+  created  2026-12-02T09:30:00Z
+  linked   to /home/me/shop
+```
+
+| Row | Representation |
+|---|---|
+| `project` | The project's name. |
+| `slug` | The project's assigned identifier. |
+| `created` | When it was created, RFC 3339 in UTC. |
+| `linked` | On the project that the current directory is [linked](/cli/overview#project-selection) to: the root of the local project the directory is in. Absent when the link is to a project on another platform. |
+| `warning` | Above the blocks: why the link of the current directory could not be read. |
+
+An account without projects prints `This account has no projects.`, or
+`This account has no projects on <platform-url>.` when the platform differs
+from production.
 
 ## Domains, routes and approvals
 
@@ -528,8 +556,8 @@ and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`, `env`,
-`service delete`, `volume delete`, `project delete`, `usage`, and the
-`domain`, `route` and `approval` commands:
+`service delete`, `volume delete`, `project list`, `project delete`, `usage`,
+and the `domain`, `route` and `approval` commands:
 
 | Exit | Code | Condition |
 |---|---|---|
