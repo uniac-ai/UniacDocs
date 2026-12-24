@@ -149,7 +149,7 @@ storage state in [Volume states](/resources/volume#states).
 | `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
 | `endpoint` | `<type> <address> → :<container-port>`; type and container port are omitted when unavailable. |
 | Indented `volume` | `<name> at <mount-path>` on a service. |
-| `hold` | A platform hold code. |
+| `hold` | Why the platform keeps the project's services stopped: a [hold](#holds). |
 | `warning` | A platform warning or a CLI observation/recording warning. |
 
 The endpoint address is the complete address a client uses. A TCP address
@@ -190,6 +190,18 @@ newest version's instances after the current step, each reason once. When
 ```text
 still Start instances after 5m0s: no node has room for it — check the dashboard
 ```
+
+### Holds
+
+A hold comes from the account, not from the application, and stops every
+service of the account's projects while it lasts.
+
+| Hold | Meaning |
+|---|---|
+| `account_compute_restricted` | The account's services are stopped, as they are when it has no [credit](/#credit) left. Subscribing, or adding credit once subscribed, on the dashboard's [Settings page](https://uniac.ai/settings) ends it. |
+| `account_suspended` | The account is suspended, as it is when an amount it owes stays unpaid. Paying the amount ends it; 30 days of suspension destroy the account's projects and volumes. |
+| `account_resources_deleting` | The account's projects and volumes are being deleted after its suspension. |
+| `account_unavailable` | The platform has no state of the account to go by at the moment. |
 
 ### Partial observations and warnings
 
@@ -394,7 +406,7 @@ month, without `--project`:
 
 | Row | Value |
 |---|---|
-| `credit` | The credit available. The account's services stop when there is none. |
+| `credit` | The credit available. The account's services [stop](/#credit) when there is none. Buying credit and auto-reload, both on the dashboard's [Settings page](https://uniac.ai/settings), add to it beyond what the subscription brings. |
 | `credit expires` | A part of the available credit and when it expires, one row per part, soonest first. Usage draws on the parts in this order, then on the rest, which does not expire. |
 | `credit renews` | The credit each monthly cycle of the subscription brings, and when the next one does. Left out unless a subscription renews. |
 | `auto-reload` | The credit auto-reload buys, the available credit below which it buys it, and its monthly cap if it has one. Left out unless auto-reload is on and the subscription is active. Auto-reload ends with a canceled subscription, and `, until <time>` then says when. |

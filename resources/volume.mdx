@@ -34,6 +34,11 @@ refused while a service is bound to the volume. The volume is removed once
 its storage is released, and a deployment that declares the name of a
 volume being deleted is refused.
 
+Backups of a volume's data are the account's own to make and to keep
+elsewhere, as the [Terms](https://uniac.ai/terms) state. A database's dump
+program makes one, run by an [exec](/resources/service#exec) within its limits
+on time and output.
+
 ### Growth
 
 A declared `size_gb` is a minimum: a deployment raises a volume's requested

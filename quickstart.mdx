@@ -47,4 +47,17 @@ uniac status
 
 The service's `endpoint` row in the [status report](/cli/output#state-rows)
 holds the application's [public address](/resources/service#public-endpoints),
-such as `https://api-k3x9.uniac.app`.
+such as `https://api-k3x9.uniac.app`. A `running` service with `healthy`
+instances has its containers' processes running; whether the application
+answers shows in a request to that address:
+
+```sh
+curl -i https://api-k3x9.uniac.app
+```
+
+## Credit
+
+The application runs, with or without requests, for as long as the account has
+[credit](/#credit), and stops when none is left. `uniac usage` prints
+[the credit left](/cli/output#usage-output), when it expires and what the
+application has cost.
