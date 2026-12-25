@@ -30,19 +30,19 @@ progress lines, and `UNIAC_PROGRESS=0` turns progress off.
 ## Deprecated CLI version
 
 When the platform a command acts on has deprecated the running version of the
-CLI, the command writes one line to stderr after its own output:
+CLI, the command writes one line to stderr before it does anything else:
 
 ```text
-This version of the Uniac CLI (<version>) is deprecated. Update it with npm install -g @uniac/cli to get <minimum> or later.
+This version of the Uniac CLI (<version>) is deprecated. Update it with npm install -g @uniac/cli to get <minimum> or later. Then run `uniac plan`: it says what to change in uniac.yaml, if anything. Where a deploy job names the version, raise it there in the same commit.
 ```
 
 `<version>` is the running version and `<minimum>` the lowest version the
-platform supports; when the platform names no minimum, the line ends at
-`npm install -g @uniac/cli.` Every command that contacts a platform can write
-it, and `uniac version` writes it under its version line; `exec` does not,
-since its output is the remote command's own. The line is a warning: the
-command runs as it would without it, with the same stdout and exit code,
-whether it succeeds or fails.
+platform supports; when the platform names no minimum, the first sentence ends
+at `npm install -g @uniac/cli.` Every command but `exec` can write it, since the
+output of `exec` is the remote command's own. In a GitHub Actions job the line
+begins with `::warning::`, and GitHub shows it on the run's page. The line is a
+warning: the command runs as it would without it, with the same stdout and exit
+code, whether it succeeds or fails.
 
 ## Too many requests
 
