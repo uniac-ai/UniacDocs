@@ -1,7 +1,11 @@
 ---
 title: "Authentication"
-description: "How the uniac CLI signs in to a platform, stores the session, and selects the credential a command uses."
+description: "How the uniac CLI signs in to a platform, with a login or an API token, and selects the credential a command uses."
 ---
+
+A login is a person's sign-in at a browser, which the CLI stores on the machine.
+An [API token](#api-tokens) is a credential for an agent or a program that
+runs without that person.
 
 ## Sign-in
 
@@ -33,6 +37,58 @@ platform accepted it or gave no answer. There is one stored session per
 platform; signing in replaces that platform's session and preserves the
 others.
 
+## API tokens
+
+```text
+uniac token create <name> [--expires <days>d|never]
+uniac token list
+uniac token delete <name-or-id> [--silent]
+```
+
+An API token signs in an agent or a program that has it in
+`UNIAC_ACCESS_TOKEN`, with release 0.3.52 or later of the CLI. It acts for the
+whole account, on every project, until it ends or is deleted, and does what a
+login does except changing a domain's [auto-renew](/resources/domain#renewal).
+Whichever credential the CLI has, a person changes billing and payments and
+decides approvals in the dashboard: `uniac domain buy` starts a purchase, and a
+person approves it.
+
+`create` prints the token alone to stdout and everything else to stderr. This
+hands it on without showing it, and only if `create` succeeded:
+
+```sh
+token=$(uniac token create ci) &&
+  echo "$token" | gh secret set UNIAC_ACCESS_TOKEN
+```
+
+A plain pipe from `create` stores an empty secret when `create` fails.
+
+The token is printed once. Uniac keeps no copy: a lost token is deleted and
+another created.
+
+| Property | Values |
+|---|---|
+| Name | 1 to 64 letters, digits, `.`, `-` or `_`, beginning with a letter or a digit and not with `tok_`. One of the account's tokens has it at a time. |
+| End | 90 days after the token is created. `--expires <days>d`, such as `30d`, gives another number of days, and `--expires never` no end. |
+| Tokens in an account | At most 100. |
+
+`list` prints each token's name and id, when and with what it was created, and
+when it ends. A token past its end signs in nothing. It stays in the list,
+keeps its name and counts toward the 100 until it is deleted.
+
+`delete` takes a token's name, its id or the token itself, from which it reads
+the id and sends only that. The token stops working at once. A log or a
+terminal that it already has open can last a while longer. When a token
+reaches its end instead, a log that it has open ends with it, and a terminal
+can last a while longer.
+
+A token can create and delete tokens too. Those it created stay when it is
+deleted, and `list` shows which they are.
+
+The dashboard's **API tokens** page,
+[`https://uniac.ai/settings/api-tokens`](https://uniac.ai/settings/api-tokens),
+creates, lists and deletes the same tokens.
+
 ## Credential selection and renewal
 
 A command that needs a credential uses a nonempty `UNIAC_ACCESS_TOKEN` first,
@@ -41,20 +97,21 @@ otherwise the stored session for the platform it addresses:
 | Commands | Platform |
 |---|---|
 | `deploy`, `status`, `logs`, `exec`, `env`, `route`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
-| `project create`, `project delete`, `link`, `usage`, `domain`, `approval` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
+| `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval`, `token` and `auth token`, and `plan` for a project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
 
-`UNIAC_ACCESS_TOKEN` is used as given. A stored token is usable until 60
-seconds before the expiry that sign-in set; after it, a new `login` replaces
-the token. Deployment checks the selected credential with the platform before
-image work and uses it throughout the operation.
+`UNIAC_ACCESS_TOKEN` holds an API token, or a login's token as
+`uniac auth token` prints it, and is used as given. A stored token is usable
+until 60 seconds before the expiry that sign-in set; after it, a new `login`
+replaces the token. Deployment checks the selected credential with the
+platform before image work and uses it throughout the operation.
 
 ## Stored sessions
 
 | Invocation | Result |
 |---|---|
-| `uniac auth status` | Print each stored session's platform, token issuer, identity and expiry time, and whether that platform accepts it; an expired session is listed without a check. Print `Logged in.` when no platform rejects its session, and fail when none are stored or a platform rejects one. |
+| `uniac auth status` | Print the platform of the credential in `UNIAC_ACCESS_TOKEN`, when it is set, then of each stored session, and whether that platform accepts it. An API token comes with its id, and once accepted with its name and end; a login's token with its issuer, identity and expiry time. An expired session is listed without a check. Print `Logged in.` above the stored sessions when no platform rejects its session. Fail when there is no credential, or when a platform rejects the one in `UNIAC_ACCESS_TOKEN` or a stored session. |
 | `uniac auth token` | Print the credential selected for the platform, `UNIAC_ACCESS_TOKEN` included; fail when none is locally usable. |
-| `uniac auth logout` | Remove all stored sessions from this machine. Issued tokens stay valid at the platform until they expire. |
+| `uniac auth logout` | Remove all stored sessions from this machine. Their tokens stay valid at the platform until they expire. |
 
 These commands take no flags or arguments. Of the `auth` commands, `login` and
 `status` use the network.

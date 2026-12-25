@@ -45,13 +45,11 @@ The API's replicas reach the database through its service identity, and the
 database's replica stores its data on a volume. Public clients need an
 endpoint for the API, while the database can remain private.
 
-## Definitions and deployments
+## Declaration and deployment
 
-The application description holds reusable **service definitions** and the
-**deployment declarations** that
-[instantiate them as services](/resources/service#definitions-and-deployments).
-Deploying the project creates or updates the service of every deployment
-declaration and every declared route.
+The application description declares each [service](/resources/service#configuration)
+that runs, under its name, and each [route](/resources/domain#routes).
+Deploying the project creates or updates every one of them.
 
 ## Public access
 

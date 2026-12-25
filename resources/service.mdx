@@ -3,16 +3,12 @@ title: "Service"
 description: "A service is a named application component within a project. Each of its replicas runs a container from an OCI image, supplied directly or built from a Dockerfile."
 ---
 
-## Definitions and deployments
+## Services and replicas
 
-A **service definition** supplies reusable image and runtime configuration.
-A **deployment declaration** instantiates it as a service in the target
-project, named by the declaration. Several declarations can instantiate one
-definition, each as its own service.
-
-A service's **replicas** are its running containers. The image supplies the
-application and its runtime dependencies; Uniac adds none of its own. The
-service's identity persists across replica replacements and
+A service is declared under its name, with the image it runs and its runtime
+configuration. A service's **replicas** are its running containers. The image
+supplies the application and its runtime dependencies; Uniac adds none of its
+own. The service's identity persists across replica replacements and
 [deployment versions](#runtime-and-deployment-versions).
 
 A stateless service can run several replicas behind that identity. A singleton
@@ -25,44 +21,35 @@ before its successor starts. Data that must outlive a replica is written to a
 These are the fields of [`uniac.yaml`](/composition/yaml), whose
 [example](/composition/yaml#example-composition) puts them together.
 
-### Service definition
-
 | Field | Required | Meaning |
 |---|---|---|
 | `type` | Yes | `service` for stateless execution, `singleton` for singleton execution. |
-| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. `image: ""` counts as absent. |
+| `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
 | `env` | No | Mapping of variable names to string values: [Environment and references](#environment-and-references). |
 | `start_command` | No | A string that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
 | `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
 | `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
+| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
+| `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
 A `vcpu` or `memory_mib` that is not an integer fails locally; one outside its
 range is rejected at deployment.
 
 ### Build source
 
-`build` is a string naming the build root, or an object with these fields. An
-empty string selects the default root; `build: null` is invalid.
+`build` is a string naming the build root, or an object with these fields.
+`build: .` and `build: {}` build the manifest's own directory.
 
 | Field | Required | Meaning | Default |
 |---|---|---|---|
-| `root` | No | Path relative to the defining manifest's directory | `.` |
+| `root` | No | Path relative to the declaring manifest's directory | `.` |
 | `context` | No | Path relative to the build root | The root itself |
 | `dockerfile` | No | Path relative to the build root | `Dockerfile` |
 | `target` | No | Dockerfile stage name | Last stage |
 
 Paths are relative and checked lexically: `root` must stay within the
-defining package directory, and `context` and `dockerfile` within the root.
-
-### Deployment declaration
-
-| Field | Required | Meaning |
-|---|---|---|
-| `type` | Yes | `deployment`. |
-| `from` | Yes | Name of a `service` or `singleton` definition in the same file. |
-| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted or `null`, the service keeps its current count, zero included, and a new service runs one. |
-| `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
+declaring package directory, and `context` and `dockerfile` within the root.
 
 ## Networking and endpoints
 
@@ -78,7 +65,7 @@ port. An application that reads `PORT` gets it from a declared
 ### Public endpoints
 
 A public endpoint forwards incoming traffic to the application's listen port.
-Each entry of a deployment declaration's `public_ports` declares one:
+Each entry of a service's `public_ports` declares one:
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -91,7 +78,7 @@ Each entry of a deployment declaration's `public_ports` declares one:
 | `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
 
 On deployment, a nonempty `public_ports` list replaces the service's public
-endpoints with exactly that list. Omitted, `null` or `[]`, it removes all of
+endpoints with exactly that list. Omitted or `[]`, it removes all of
 them. Both include endpoints set in the dashboard.
 
 An `http` endpoint's hostname is the service's name, a hyphen and a random
@@ -122,26 +109,26 @@ name and a plaintext string value, which can contain [references](#references)
 to the service's own configuration or to another service declared in the same
 package. Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
 builtin reference. A service accepts at most 64 declared variables, with names
-up to 128 characters and values up to 4096 characters.
+up to 128 characters and values up to 4096 characters. One deploy of a service,
+its variables' values included, holds at most 50,000 opening brackets, `[` and
+`{` counted together.
 
 Declared values are stored with the deployment as written, and the dashboard
 shows the newest version's values.
 
 A service's variables can also be changed outside its declaration, with
-`uniac env set` and `uniac env unset` or in the dashboard. The change is made
-on the service's newest version in place: its instances are replaced, and
-everything else about it stays, its version number included. The next
-`uniac deploy` [compares](#runtime-and-deployment-versions) the declaration
-with that version: when the variables differ, it sets exactly the declared
-ones, and when the declaration holds the same change, the service stays as it
-is.
+`uniac env set` and `uniac env unset` or in the dashboard. The change makes a
+new version, with everything else as in the service's newest one, whose
+instances replace the running ones. The next `uniac deploy`
+[compares](#runtime-and-deployment-versions) the declaration with that version:
+when the variables differ, it sets exactly the declared ones, and when the
+declaration holds the same change, the service stays as it is.
 
 ### References
 
-A reference's scope names a service, independently of its definition
-name. `${{self.VAR}}` names a variable on the declaring service.
-The one builtin, `host`, is the referenced service's internal hostname, which
-is its name: `${{cache.host}}` is `cache`.
+A reference's scope names a service. `${{self.VAR}}` names a variable on the
+declaring service. The one builtin, `host`, is the referenced service's
+internal hostname, which is its name: `${{cache.host}}` is `cache`.
 
 References have this grammar:
 
@@ -165,15 +152,14 @@ supplies the internal hostname without requiring a running replica, and a
 custom-variable reference requires that variable in that version's resolved
 environment.
 
-A reference resolves when the declaring service's version is created, and
-again when its variables, start command, size or volume change in place,
-against the referenced services' newest versions at that moment; the resolved
-values stay until the next of these. A deployment compares a service's
-declared values as written, so a reference whose value changes elsewhere
-leaves the declaration unchanged: the service picks up a new or changed value
-from another service with its own next such change, which a change to its own
-declaration makes. A variable whose referenced service has no version yet is
-omitted with a warning and filled in by that change.
+A reference resolves when a new version of the declaring service is made,
+against the referenced services' newest versions at that moment; the version
+keeps the resolved values. A deployment compares a service's declared values as
+written, so a reference whose value changes elsewhere leaves the declaration
+unchanged: the service picks up a new or changed value from another service with
+its own next version, which a change to its own declaration makes. A variable
+whose referenced service has no version yet is omitted with a warning and filled
+in by the next version.
 
 ## Size
 
@@ -218,14 +204,14 @@ written, with the service's newest version:
 | Unchanged, while its deployment is in progress | That deployment goes on. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
-| The start command, environment, size or volume changed, with the same image | Applied to that version in place, which keeps its version number: new replicas replace the running ones. |
-| Another image | A new version, which replaces the running replicas. |
+| The image, start command, environment, size or volume changed | A new version, which replaces the running replicas. |
 
-A new version, or a change in place that replaces the replicas, starts a
-stateless service's new replicas beside the running ones, which stop as the
-new ones become `healthy`. A singleton's previous replica stops first, and a
-singleton change that declares a volume not yet ready keeps it running until
-that volume is ready.
+A new version starts a stateless service's new replicas beside the running ones,
+which stop as the new ones become `healthy`. A singleton's previous replica
+stops first, and a singleton change that declares a volume not yet ready keeps
+it running until that volume is ready. A new version that runs what an earlier
+one does, the resolved values of its references included, keeps the replicas
+that the earlier one still has and starts only the ones it lacks.
 
 A deployment succeeds once as many of its instances are `healthy` as its
 replica count and the containers it replaces or drops are removed. Until then
@@ -245,8 +231,9 @@ doubling each time up to 2 minutes, and the wait starts over once the process
 has run for a minute. After 5 starts in a row that each exit or fail within a
 minute, the instance is `failed`, and the platform places it again after a
 wait of 10 seconds, doubling with each placement in a row that ends so up to 5
-minutes; the wait starts over once a placement has lasted 10 minutes. The
-instance is `starting` while it waits.
+minutes; the wait starts over once a placement has lasted 10 minutes. While it
+waits, the instance stays `failed`, and its [logs](#logs) keep the output of its
+last two runs.
 
 | Status | Meaning |
 |---|---|
@@ -261,9 +248,8 @@ An instance also reports when its container started.
 
 Each instance has a key, a UUID the platform assigns, which it keeps for its
 life. The platform can move an instance to another node or place it again,
-and the instance keeps its key. A new deployment version, a change in place that replaces the
-replicas, such as a size change, and a scale-up start instances with new
-keys.
+and the instance keeps its key. The instances that a new version or a scale-up
+starts have new keys.
 
 ### Logs
 
@@ -275,9 +261,8 @@ across restarts, the current one and the one before it, each with its last
 8 MiB of output. An instance whose container never started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
-when a deployment replaces the instance, by a new version or a change in
-place, when a scale-down, a pause
-at zero replicas or the service's deletion removes the instance. When the
+when a new version replaces the instance, and when a scale-down, a pause at zero
+replicas or the service's deletion removes it. When the
 platform moves an instance to another node, or places it again after its
 container kept failing, the instance's runs start over.
 

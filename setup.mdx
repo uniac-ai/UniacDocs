@@ -49,7 +49,9 @@ npm install -g @uniac/cli
 uniac auth login
 ```
 
-Sign-in needs the user at a browser, where they can also create an account.
+Sign-in needs the user at a browser, where they can also create an account. An
+agent or a CI job that runs without them has an
+[API token](/cli/authentication#api-tokens) in `UNIAC_ACCESS_TOKEN` instead.
 [Authentication](/cli/authentication) describes the stored session and how a
 platform is selected.
 
@@ -59,7 +61,7 @@ platform is selected.
 |---|---|
 | `npx -y skills@1.5.15 list -g --json` | Installed skill names, paths, and associated agents. |
 | `uniac version` | Version of the CLI available on PATH, and a [notice](/cli/output#deprecated-cli-version) when the platform has deprecated it. `uniac deploy` takes 0.3.43 or later. |
-| `uniac auth status` | Stored account sessions, their expiry, and whether each platform accepts its session. |
+| `uniac auth status` | The credential in `UNIAC_ACCESS_TOKEN`, when it is set, and the stored account sessions: when each expires, and whether its platform accepts it. |
 
 The [quickstart](/quickstart) deploys a first application, and the
 [documentation index](https://docs.uniac.ai/llms.txt) lists every page.

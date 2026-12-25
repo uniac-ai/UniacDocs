@@ -7,14 +7,16 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress, and the lines on files without a [`version`](/composition/yaml#file-version) and on [outdated skill copies](#outdated-skill-copy). |
-| `plan` | The preview, or JSON with `--json`. | Errors, and the same two lines. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress. |
+| `plan` | The preview, or JSON with `--json`. | Errors. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
-| `service delete`, `volume delete`, `project delete`, `route delete` | The outcome or an error block. | The confirmation question. |
+| `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
 | `env set`, `env unset` | The outcome or an error block. | |
-| `usage`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `token create` | The token alone. | What was created and when it ends, or an error block. |
+| `token list` | The report. | Error blocks. |
 | `logs` | Instance output. | Notices and error blocks. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
@@ -44,13 +46,30 @@ since its output is the remote command's own. The line is a warning: the
 command runs as it would without it, with the same stdout and exit code,
 whether it succeeds or fails.
 
-## Outdated skill copy
+## Too many requests
 
-`uniac version` writes this line to stderr, and `plan` and `deploy` write it
-after the line on files without a [`version`](/composition/yaml#file-version):
+When the platform answers a request with HTTP 429 and says how long to wait,
+the command waits and sends the request again, for up to one minute of waiting
+per request. One line on stderr says so when the first wait starts:
 
 ```text
-A copy of the uniac agent skill that states no version is outdated. Update it: https://docs.uniac.ai/setup
+Too many requests (limit account_changes): trying again in 3s, as the platform asks.
+```
+
+The parentheses name the limit, when the platform does. Every command that
+contacts a platform can write the line, `exec` included.
+
+The command reports the refusal at once when it gives no time, when the wait
+would pass the minute, and when the limit is on what is open at once, such as
+log reads. A `deploy` or a delete that is following its change goes on when a
+read is refused.
+
+## Outdated skill copy
+
+`uniac version` writes this line to stderr:
+
+```text
+A copy of the uniac agent skill that states no version is outdated. The user can update it: https://docs.uniac.ai/setup
 ```
 
 The CLI does not read an agent's copy of the skill, so the line is the same
@@ -66,10 +85,9 @@ description, and the digest of its
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, volumes,
 a declared replica count and a declared size, grouped by package for a
-workspace. `--full`
-adds environment values, the start command, and the source definition's
-name. `Routes` follows when the project declares any, then, once each, the
-domains its routes name that the account does not have:
+workspace. `--full` adds environment values and the start command. `Routes`
+follows when the project declares any, then, once each, the domains its routes
+name that the account does not have:
 
 ```text
 Routes
@@ -84,8 +102,7 @@ account has none of is not named: <reason>`.
 `plan --json` emits `{project, digest, deployable, declarations}`. `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
 package's relative `path`. The root package is `.`. `declarations` associates
-each `service` with its `package`, its `deployment` declaration, which has the
-service's name, and its `from` definition.
+each `service` with its `package`.
 `deployable` is the complete generated description, with environment and
 start-command fields whether or not `--full` is supplied.
 
@@ -109,8 +126,8 @@ a report and project or service rows.
 
 ### Per-service release outcomes
 
-Each `release` block identifies the service, its package and its deployment
-declaration. It records whether the image was pushed, the
+Each `release` block identifies the service and, as `declaration`, its package
+and name. It records whether the image was pushed, the
 submission outcome, the returned deployment ID and task ID, when there is a
 task, whether service state was read, and any failure phase or warnings.
 
@@ -118,7 +135,7 @@ task, whether service state was read, and any failure phase or warnings.
 |---|---|
 | `not attempted` | No registration was initiated for this service. |
 | `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or that of a new version still in progress; observed state is reported separately. |
-| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: any change but the image, or such a change still in progress. |
+| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: another replica count, other public ports or a larger volume, or such a change still in progress. |
 | `unchanged` | The service already runs the declaration; no version is made and there is no task. |
 | `rejected` | Registration received an explicit client-error refusal. |
 | `acceptance unconfirmed` | Registration was attempted without a conclusive response; the server may have accepted it. |
@@ -146,7 +163,7 @@ storage state in [Volume states](/resources/volume#states).
 | `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
 | `deploying` | The in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
-| `instance` | One row per instance of any version of the service: the short form of its key, as `logs` prefixes its lines ([Log output](#log-output)), then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
+| `instance` | One row per instance of any version of the service: its key, then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c-3d2a-4c47-9e61-2f8d7a90c3b4 healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1-6c4e-4f0b-8a35-71d0c2e9b846 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
 | `endpoint` | `<type> <address> → :<container-port>`; type and container port are omitted when unavailable. |
 | Indented `volume` | `<name> at <mount-path>` on a service. |
 | `hold` | A platform hold code. |
@@ -213,6 +230,34 @@ release outcomes only.
 
 Platform warnings are passed through, including unresolved
 [environment references](/resources/service#environment-and-references).
+
+## Project list output
+
+`project list` prints a block for each project of the account, in name order,
+after a `platform` row when the platform differs from production:
+
+```text
+project    blog
+  slug     a1b2c3d4
+  created  2026-12-20T17:05:09Z
+
+project    shop
+  slug     q7w2e9r4
+  created  2026-12-02T09:30:00Z
+  linked   to /home/me/shop
+```
+
+| Row | Representation |
+|---|---|
+| `project` | The project's name. |
+| `slug` | The project's assigned identifier. |
+| `created` | When it was created, RFC 3339 in UTC. |
+| `linked` | On the project that the current directory is [linked](/cli/overview#project-selection) to: the root of the local project the directory is in. Absent when the link is to a project on another platform. |
+| `warning` | Above the blocks: why the link of the current directory could not be read. |
+
+An account without projects prints `This account has no projects.`, or
+`This account has no projects on <platform-url>.` when the platform differs
+from production.
 
 ## Domains, routes and approvals
 
@@ -318,6 +363,48 @@ appears while more top-level domains remain. `domain tlds` prints the columns `t
 `first year` and `renews`, then `<n> top-level domains are sold. A name is
 one label under one of them.`
 
+## API token output
+
+`token create` prints the token, which begins with `uniac_`, on stdout and two
+lines on stderr:
+
+```text
+Created API token ci (tok_3k9…). It ends at 2027-03-21T09:00:02Z.
+This is the only time it is printed. An agent or a program signs in with it in UNIAC_ACCESS_TOKEN.
+```
+
+The first line reads `It never ends.` for a token without an end. When the
+platform differs from production, `on <platform-url>` follows the token's id.
+
+The command exits 0 only once it has printed the token. When a request got no
+clear answer, the platform may have made a token whose text is lost, and the
+failure's message says so: `token list` shows whether it did, and
+`token delete` removes that token.
+
+`token list` prints a block for each token, in name order, after a `platform`
+row when the platform differs from production:
+
+```text
+token      ci
+  id       tok_3k9…
+  created  2026-12-21T09:00:02Z, with a login of the command line
+  ends     2027-03-21T09:00:02Z
+
+token      nightly
+  id       tok_7m2…
+  created  2026-11-13T08:12:40Z, with API token tok_3k9…
+  ends     ended at 2026-12-13T08:12:40Z; it keeps its name until it is deleted
+```
+
+| Row | Representation |
+|---|---|
+| `token` | The token's name. |
+| `id` | The token's id, which `token delete` takes as it does the name. |
+| `created` | When it was created, followed by `with a login of the command line`, `in the dashboard`, or `with API token <id>`. |
+| `ends` | When it ends, `never`, or for a token past its end `ended at <time>; it keeps its name until it is deleted`. |
+
+An account without tokens prints `This account has no API tokens.`
+
 ## Deletion output
 
 A successful `service delete` prints its first line below, and the second for
@@ -347,9 +434,15 @@ Deleted domain <name>, which was <phase>.
 Removed <record> from <domain>; the registrar's entry is removed after.
 ```
 
+A successful `token delete` prints one line:
+
+```text
+Deleted API token <name> (<id>). It stops working at once. A log or a terminal that it already has open can last a while longer.
+```
+
 When the platform differs from production, `on <platform-url>` follows the
-project name, the deleted domain's name, or the record's domain. A failure
-prints the error block below.
+project name, the deleted domain's name, the record's domain, or the token's
+id. A failure prints the error block below.
 
 ## Usage output
 
@@ -507,18 +600,18 @@ MODE=production
 A value that holds line breaks prints with them. A service without variables
 prints `Service <name> has no variables.` on stderr and exits 0.
 
-A successful `env set` or `env unset` prints the version it changed, a
-`Warning:` line for each platform warning, such as a reference
+A successful `env set` or `env unset` prints the version that has the changed
+variables, a `Warning:` line for each platform warning, such as a reference
 [left out](/resources/service#resolution), and two lines on the change's
 effect:
 
 ```text
-Changed version 7 of web.
-Changing a variable replaces the service's instances; its version stays the same.
+Version 8 of web has the changed variables.
+Changing a variable replaces the service's instances.
 The next `uniac deploy` sets the variables `uniac.yaml` declares, replacing changes made here.
 ```
 
-The first line reads `Started the change to version <n> of <service>.` when
+The first line reads `Started the change of <service> from version <n>.` when
 the platform accepted the change but its state could not be read. A change
 that leaves the variables as they are prints `Service <service> already has
 these variables; nothing was changed.` and exits 0.
@@ -531,8 +624,8 @@ and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`, `env`,
-`service delete`, `volume delete`, `project delete`, `usage`, and the
-`domain`, `route` and `approval` commands:
+`service delete`, `volume delete`, `project list`, `project delete`, `usage`,
+and the `domain`, `route`, `approval` and `token` commands:
 
 | Exit | Code | Condition |
 |---|---|---|
@@ -544,12 +637,13 @@ The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, or a newer deployment superseded this one. The message gives the reason. |
-| 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
+| 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
-| 70 | `internal` | Unclassified failure, including unanswered input in the picker of `deploy`. |
+| 70 | `internal` | Unclassified failure, including unanswered input in the picker of `deploy` and a new API token that could not be written to stdout. |
 
-`deploy_failed` covers a service, volume, route, domain, record or usage month
-that does not exist, a project that `project delete` or `usage --project` does
+`deploy_failed` covers a service, volume, route, domain, record, API token or
+usage month that does not exist, a new API token that is past the account's
+100 or whose name is malformed or already in use, a project that `project delete` or `usage --project` does
 not find, an `--instance` that matches no instance or several, a volume a service is bound to, a domain the account holds or is
 buying, an `env` change made from a version that is no longer the service's
 newest, an operation the platform does not serve, HTTP 403, and any other
