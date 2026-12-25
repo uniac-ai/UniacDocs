@@ -144,11 +144,16 @@ program runs without a person. This step of a GitHub Actions job deploys the
 checked-out project to the one whose slug is `a1b2c3`:
 
 ```yaml
-- run: npx -y @uniac/cli deploy
+- run: npx -y @uniac/cli@0.3.53 deploy
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
     UNIAC_PROJECT_URL: "a1b2c3"
 ```
+
+The step names the release of the CLI it runs. Without `@0.3.53`, each run of
+the job takes the newest release, which can read another
+[file version](/composition/yaml#file-version) than the project's. `uniac plan`
+with a newer release shows whether it reads the file before the step names it.
 
 ## Planning and deployment
 
