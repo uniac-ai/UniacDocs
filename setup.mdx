@@ -49,7 +49,9 @@ npm install -g @uniac/cli
 uniac auth login
 ```
 
-Sign-in needs the user at a browser, where they can also create an account.
+Sign-in needs the user at a browser, where they can also create an account. An
+agent or a CI job that runs without them has an
+[API token](/cli/authentication#api-tokens) in `UNIAC_ACCESS_TOKEN` instead.
 [Authentication](/cli/authentication) describes the stored session and how a
 platform is selected.
 
