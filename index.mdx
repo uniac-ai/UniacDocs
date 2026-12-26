@@ -28,7 +28,8 @@ with public HTTP and TCP endpoints and persistent volumes. Each
 [service](/resources/service) has an identity within its project, which other
 services address on the private network. Its running copies, or **replicas**,
 are containers of the service's image, and the identity stays the same as they
-change.
+change. They run around the clock at the number set for the service, with or
+without requests.
 
 A **stateless** service can run several interchangeable replicas. Connections
 may reach different replicas, and each keeps its own memory and local files,
@@ -66,7 +67,8 @@ either of two ways:
 
 The project keeps its services, volumes and routes independently of the
 application description: each stays until it is deleted, including after its
-declaration leaves the description.
+declaration leaves the description, or until an unpaid account's
+[suspension](#credit) removes the project.
 
 The [dashboard](https://uniac.ai) opens an account's projects and their
 services, each project at `https://uniac.ai/projects/<name>`. A project's
@@ -86,3 +88,18 @@ CPU and memory are billed on what the services use, not on the
 and network on the data sent to the internet.
 [Pricing for agents](https://uniac.ai/pricing.md) gives the rates, how to
 estimate a month and worked examples.
+
+### Credit
+
+Usage draws on the account's credit: a new account's trial credit, what a
+subscription includes, and what the account buys. When none is left, the
+services of all the account's projects stop, and run again once there is
+credit. Volumes keep their data and are still charged, so an account with
+volumes and no credit comes to owe an amount.
+
+An amount that stays unpaid after a failed charge suspends the account. After
+30 days of suspension its projects are removed and their volumes destroyed,
+databases included. The [Terms](https://uniac.ai/terms) state these rules, and
+what Uniac commits to on availability and backups. The
+[Privacy Policy](https://uniac.ai/privacy) states the region that services and
+data are in.

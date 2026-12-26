@@ -114,7 +114,8 @@ its variables' values included, holds at most 50,000 opening brackets, `[` and
 `{` counted together.
 
 Declared values are stored with the deployment as written, and the dashboard
-shows the newest version's values.
+shows the newest version's values. Only `${{…}}` references are replaced: a
+shell's form such as `${STRIPE_KEY}` reaches the container as that text.
 
 A service's variables can also be changed outside its declaration, with
 `uniac env set` and `uniac env unset` or in the dashboard. The change makes a
@@ -205,6 +206,11 @@ written, with the service's newest version:
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
 | The image, start command, environment, size or volume changed | A new version, which replaces the running replicas. |
+
+A deployment leaves a service with exactly the public endpoints and variables
+of its declaration, and removes the others, such as those set in the
+dashboard. Before a deployment, `uniac status` prints the public endpoints and
+the replica count that a service has, and `uniac env <service>` its variables.
 
 A new version starts a stateless service's new replicas beside the running ones,
 which stop as the new ones become `healthy`. A singleton's previous replica
