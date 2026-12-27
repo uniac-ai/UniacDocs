@@ -252,7 +252,9 @@ also one of the project's routes, which the service's `public_ports` decide.
 The rest of this section describes routes on the account's domains.
 
 An account's routes name at most 25 hostnames on the account's domains in
-all.
+all. An account has at most 100 addresses that Uniac issues, across all its
+projects: each name under `uniac.app` and each `tcp` endpoint's hostname and
+port counts as one.
 
 A route is an exposure of its own: a service reached at a route's hostnames
 needs no public endpoint, and its public endpoints keep their own addresses. A
