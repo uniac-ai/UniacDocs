@@ -37,8 +37,8 @@ stay even then.
 
 Every declared service runs. Services that share fields can use YAML's anchors
 and merge keys. What a service states itself replaces the merged value of the
-same field, and every other field is merged, `replicas` and `public_ports`
-included:
+same field, and every other field is merged, `health_check`, `replicas` and
+`public_ports` included:
 
 ```yaml
 version: 0.0.2
@@ -52,6 +52,9 @@ resources:
     <<: *worker
     env: { QUEUE: reports }
 ```
+
+A merged `health_check` cannot be taken back: a service that is to have none
+writes out its fields in place of the merge key.
 
 ## File version
 
@@ -74,7 +77,8 @@ the newer release wherever it is deployed from, CI included.
 
 The version changes only with a change that breaks existing files, and then
 its last number rises. An optional field added to the format leaves it as it
-is.
+is, and a CLI release from before the field rejects it as unknown:
+`health_check` is read by 0.3.56 or later.
 
 ### Files of the earlier version
 
@@ -205,12 +209,12 @@ private network. The [reference](/resources/service#references)
 ## Validation
 
 Local validation checks ownership, included manifests, each file's version
-and schema, resource names, replica counts, endpoint ports, volume sizes and
-mount paths, environment variable counts and lengths, and the shape of each
-route. Composition then checks service and route names across the project,
-build-source paths on disk, composed volume names, and
-[environment references](/resources/service#resolution). At least one service is
-required to produce a deployable description.
+and schema, resource names, replica counts, endpoint ports, health check paths
+and ports, volume sizes and mount paths, start command lengths, environment
+variable counts and lengths, and the shape of each route. Composition then checks
+service and route names across the project, build-source paths on disk, composed
+volume names, and [environment references](/resources/service#resolution). At
+least one service is required to produce a deployable description.
 
 Against the linked project, `plan` and `deploy` check that a service keeps its
 type, and that [each route's service](/resources/domain#routes) is there.

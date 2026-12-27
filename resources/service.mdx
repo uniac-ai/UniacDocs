@@ -26,11 +26,12 @@ These are the fields of [`uniac.yaml`](/composition/yaml), whose
 | `type` | Yes | `service` for stateless execution, `singleton` for singleton execution. |
 | `image` or `build` | Exactly one | An OCI image reference, or a [build source](#build-source). The image platform is `linux/amd64`: a referenced image provides it, and a build targets it. |
 | `env` | No | Mapping of variable names to string values: [Environment and references](#environment-and-references). |
-| `start_command` | No | A string that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
+| `start_command` | No | A string of at most 1,024 characters that replaces the image's startup command (`ENTRYPOINT` and `CMD`) at runtime. It is split into arguments with shell-style quoting, and its first argument is executed directly. |
 | `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
 | `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
 | `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
+| `health_check` | No | The HTTP request that tells whether a container can take connections: [Health check](#health-check). Omitted, the service has none, whatever `HEALTHCHECK` its image declares, and a deployment removes the one it had. |
 | `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
 A `vcpu` or `memory_mib` that is not an integer fails locally; one outside its
@@ -50,6 +51,58 @@ range is rejected at deployment.
 
 Paths are relative and checked lexically: `root` must stay within the
 declaring package directory, and `context` and `dockerfile` within the root.
+
+### Health check
+
+```yaml
+api:
+  type: service
+  build: ./api
+  health_check:
+    http:
+      path: /health
+      port: 8080
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `http.path` | Yes | The path to request: `/`, then visible ASCII characters, not starting with `//`, and at most 1,024 characters. |
+| `http.port` | Yes | The container port to ask, 1 to 65535, public or not. |
+
+Without a check, an instance receives connections as soon as its container
+runs, which can be before its application listens: connections made in between
+are refused. With one, it receives them from its first pass.
+
+A singleton is down from the stop of its previous replica until the new one
+passes, and stays down while the path or the port is wrong.
+
+The platform sends each of the service's containers a plain HTTP `GET`, on a
+connection of its own, with the service's name and the port as its `Host`,
+such as `api:8080`, and `uniac-health-check` as its `User-Agent`. A status from
+200 to 399 passes, a redirect's included, which is not followed. An application
+with a list of allowed hosts passes once the list has the service's name. The
+request carries no credentials, so a path that answers 401 without them fails,
+as does a port that speaks only TLS.
+
+The times and counts are the same for every service, and each answer has 2
+seconds:
+
+| Checks | Effect |
+|---|---|
+| Until the container first passes: one each second | The first pass makes the [instance](#instances) `healthy`. |
+| After that: one every 10 seconds | 3 failures in a row make the instance `unhealthy`, until a check passes. |
+| 6 failures in a row after a pass, or no pass within 5 minutes of the container's start | The platform restarts the container: it gets the image's `STOPSIGNAL`, SIGTERM by default, and SIGKILL 10 seconds later if it still runs. The instance keeps its key and its volume. |
+
+A container that never passes is restarted every 5 minutes for as long as its
+version is deployed. Its instance does not become `failed`, and what it uses is
+billed beside the earlier replicas that still run.
+
+A path that also queries a shared dependency, such as a database, fails in every
+replica at once when the dependency does, and all of them restart after about a
+minute. An application that answers no check in time for that long, under load
+or during a long computation, is restarted in the middle of its work. One that
+does so, that needs more than 5 minutes to its first pass or that answers no
+HTTP runs without a check.
 
 ## Networking and endpoints
 
@@ -97,7 +150,9 @@ its random ending keeps nothing private.
 `uniac deploy` and `uniac status` print each endpoint's address. It stays the
 same across deployments that declare that endpoint, a change of its `port`
 included, and ends when the endpoint is removed. An endpoint declared again
-gets a new address.
+gets a new address. A changed `port` takes effect at once: while a new
+version's replicas aren't `healthy` yet, connections go to that port of the
+earlier ones.
 
 Each public endpoint is also one of the project's
 [routes](/resources/domain#routes), named `<service>-<type>`, such as
@@ -212,7 +267,7 @@ written, with the service's newest version:
 | Unchanged, while that version is still starting | That version goes on starting. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
-| The image, start command, environment, size or volume changed | A new version, which replaces the running replicas. |
+| The image, start command, environment, size, health check or volume changed | A new version, which replaces the running replicas. |
 
 A deployment leaves a service with exactly the public endpoints and variables
 of its declaration, and removes the others, such as those set in the
@@ -221,27 +276,30 @@ dashboard. A service that no declaration names
 deployment [would change](/cli/overview#planning-and-deployment).
 
 A new version starts a stateless service's new replicas beside the running ones,
-which stop once the new processes run, even before the application answers. A
-singleton's previous replica stops first, but not before a volume that the new
-version declares is ready. A new version that runs what an earlier one does, the
-resolved values of its references included, keeps the replicas that the earlier
-one still has and starts only the ones it lacks.
+which stop once the new ones are `healthy`: with a
+[health check](#health-check) once they pass it, without one once their
+processes run, even before the application answers. A singleton's previous
+replica stops first, but not before a volume that the new version declares is
+ready. A new version that runs what an earlier one does, the resolved values of
+its references included, keeps the replicas that the earlier one still has and
+starts only the ones it lacks.
 
 A service's change is completed once as many of its instances are `healthy` as
 its replica count and those that a lower count drops are removed. Instances of
 the version it replaces can still be stopping then. Until every change is
 completed the deployment is in progress, and it does not fail: a container that
-cannot start keeps it in progress, and its [instance](#instances) status shows
-why. One that runs and then exits can be `healthy` while it runs, so the
-deployment can succeed.
+cannot start or does not pass its health check keeps it in progress, and its
+[instance](#instances) status shows why. One that runs and then exits can be
+`healthy` while it runs, so the deployment can succeed.
 
 ### Instances
 
 Each replica runs as an instance. An instance is `healthy` while its
-container's process runs, and it receives new connections only while it is
-healthy; connections that arrive before the application listens on its port
-are refused. The platform restarts a container whose process exits, and the
-instance is `unhealthy` until the process runs again. Restarts wait 2 seconds,
+container's process runs and passes the service's
+[health check](#health-check); in a service without one, the running process is
+enough. It receives new connections only while it is healthy. The platform
+restarts a container whose process exits, and the instance is `unhealthy` until
+the process runs again and passes the check. These restarts wait 2 seconds,
 doubling each time up to 2 minutes, and the wait starts over once the process
 has run for a minute. After 5 starts in a row that each exit or fail within a
 minute, the instance is `failed`, and the platform places it again after a
@@ -252,9 +310,9 @@ last two runs.
 
 | Status | Meaning |
 |---|---|
-| `starting` | The replica is waiting for placement, or its container is starting. |
-| `healthy` | The container has started and its process runs. |
-| `unhealthy` | The container has started and its process is not running, such as between restarts. |
+| `starting` | The replica is waiting for placement, its container is starting, or the container runs for the first time and has not passed its health check yet. |
+| `healthy` | The container's process runs and passes its health check, if the service declares one. |
+| `unhealthy` | The container has started, and its process is not running, such as between restarts, or does not pass its health check: it stopped passing, or it was restarted and has not passed since. |
 | `failed` | The container exited or could not start 5 times in a row, each within a minute; the platform places the instance again after a wait. |
 | `terminating` | The replica is being stopped. |
 | `unknown` | The platform cannot observe the instance at the moment. |
@@ -271,9 +329,10 @@ starts have new keys.
 The platform keeps what each instance writes to stdout and stderr, line by
 line, with the stream and the time the platform received the line. A run is
 one start of the instance's container: its first start, a restart after its
-process exits, and a restart after its node reboots. An instance keeps two runs
-across restarts, the current one and the one before it, each with its last
-8 MiB of output. An instance whose container never started has no run.
+process exits or fails its health check, and a restart after its node reboots.
+An instance keeps two runs across restarts, the current one and the one before
+it, each with its last 8 MiB of output. An instance whose container never
+started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
 when a new version replaces the instance, and when a scale-down, a pause at zero
@@ -313,17 +372,18 @@ command as it does on a disconnect, and no outcome is reported:
 |---|---|
 | `exited` | The command ended by itself, with its exit status, 128 + n for a command ended by signal n. |
 | `timeout` | The platform stopped the command at its timeout. |
-| `container_stopped` | The instance's container stopped while the command ran, through a crash, a deployment, a pause or the instance's removal. |
+| `container_stopped` | The instance's container stopped while the command ran, through a crash, a failed health check, a deployment, a pause or the instance's removal. |
 | `start_failed` | The process could not be started: the program was not found on the container's `PATH`, the program is not executable, or the process could not be started otherwise. |
 
 After `timeout` and `container_stopped`, the outcome carries the status the
 command ended with when the platform observed it.
 
-An exec runs only while the instance's container is running; in an instance
-that is `starting`, `unhealthy`, `failed` or `terminating`, it is refused with
-that state. It is also refused when the platform cannot run it at the moment,
-which can follow a command that started and was stopped. Each exec runs its
-command once, so running it again runs the command again.
+An exec runs only while the instance's container is running, whether or not it
+passes its health check. While it is not, the exec is refused with the
+instance's state: `starting`, `unhealthy`, `failed` or `terminating`. It is
+also refused when the platform cannot run it at the moment, which can follow a
+command that started and was stopped. Each exec runs its command once, so
+running it again runs the command again.
 
 The platform records every exec for its operators: who ran it, the program's
 name or path where it has the form that a command requires, how many arguments
@@ -362,13 +422,13 @@ first; the platform then stops its program, and no outcome is reported:
 | `exited` | The program ended by itself, with its exit status, 128 + n for a program ended by signal n. |
 | `idle` | The platform ended it after 15 minutes without input. |
 | `deadline` | The platform ended it at its 1-hour limit. |
-| `container_stopped` | The instance's container stopped while it ran, through a crash, a deployment, a pause or the instance's removal. |
+| `container_stopped` | The instance's container stopped while it ran, through a crash, a failed health check, a deployment, a pause or the instance's removal. |
 | `start_failed` | The process could not be started, for the same reasons as an exec's. |
 
-A terminal is refused in the instance states that refuse an exec, at either
-cap, for a command over 512 bytes or a size out of range, and when the platform
-cannot start it at the moment, which can follow a program that started and was
-stopped.
+A terminal is refused when an exec is refused with the instance's state, at
+either cap, for a command over 512 bytes or a size out of range, and when the
+platform cannot start it at the moment, which can follow a program that started
+and was stopped.
 
 The platform records a terminal as it records an exec, with its size as well.
 What was typed and the output are not recorded.
@@ -382,7 +442,7 @@ What was typed and the output are not recorded.
 | Size | The newest version's vCPUs and memory in MiB. |
 | Requested replicas | The requested container count. |
 | Effective replicas | The container count after platform policy is applied. |
-| Observed replicas | The number of instances that are `healthy` or `unhealthy`; unreported while the platform cannot observe one of the replicas. |
+| Observed replicas | The number of instances that are `healthy`, `unhealthy`, or running for the first time and waiting for their health check to pass; unreported while the platform cannot observe one of the replicas. |
 | Instances | Each [instance](#instances)'s status and start time, a previous version's included while it stops. |
 | Deployment task | A deployment operation in flight, with its own state and current step. |
 | Hold | A platform-side reason the service is not converging. |

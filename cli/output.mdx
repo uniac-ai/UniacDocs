@@ -101,23 +101,24 @@ With nothing more to delete, the second part is `` `uniac deploy --destructive`
 deletes nothing besides. `` The line after it names the addresses
 [added in the dashboard](/resources/service#public-endpoints) that stay with a
 declared service, if there are any. Changed fields are named as in
-`uniac.yaml`, a variable as `env.<NAME>`, with `removed` when the service no
-longer declares it, and no value is printed. `plan` builds nothing, so the last line of the first
-part stands for the images. It is left out when every declared service is named
-above it. When nothing was compared, one line takes the place of all this: `Not
-compared with the running project, so what a deploy would change is not shown:
-<reason>`.
+`uniac.yaml`, a variable as `env.<NAME>`. A field that the service no longer
+declares has `removed` after it, and no value is printed. `plan` builds nothing,
+so the last line of the first part stands for the images. It is left out when
+every declared service is named above it. When nothing was compared, one line
+takes the place of all this: `Not compared with the running project, so what a
+deploy would change is not shown: <reason>`.
 
 The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
 [generated description](/composition/yaml#generated-description), then
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, with
-`private` on a private address, volumes, a declared replica count and a declared
-size, grouped by package for a workspace. `--full` adds environment values and
-the start command. `Routes` follows when the project declares any, with
-`(private)` after a private one, then, once each, the domains its routes name
-that the account does not have:
+`private` on a private address, volumes, a declared replica count, a declared
+size and a declared health check, such as
+`health_check: GET /health on port 8080`, grouped by package for a workspace.
+`--full` adds environment values and the start command. `Routes` follows when
+the project declares any, with `(private)` after a private one, then, once each,
+the domains its routes name that the account does not have:
 
 ```text
 Routes
@@ -181,7 +182,7 @@ deployment  7f3c2a9e-1b1a-4c8e-9d43-0a4f3e1c2b7d
 | Part | Representation |
 |---|---|
 | `state` | `in progress`, `succeeded at <time>`, or `replaced at <time>` when a newer deployment, or another change to one of its services or routes, ended it. |
-| `change` | The service or route, the action, in parentheses the fields that differ or what becomes of what a deletion leaves, and how far it is: `pending`, `in progress`, `completed`, or `blocked` with the reason. In a deployment that has ended, `not started` or `not completed`. |
+| `change` | The service or route, the action, in parentheses the fields that differ or what becomes of what a deletion leaves, and how far it is: `pending`, `in progress`, `completed`, or `blocked` with the reason. A service is `in progress` while its instances wait for their first pass of the [health check](/resources/service#health-check), and `blocked` once one was restarted without it. In a deployment that has ended, `not started` or `not completed`. |
 
 A service or route that already is what the description declares has no row,
 unless the deployment that this one replaced had not finished it. A change noted
@@ -246,8 +247,16 @@ the words of this table. An instance on its way to its first start has none.
 | `the container could not start` | Its container has never run. |
 | `the container keeps exiting` | Its container ran, and its process exited again after each restart. |
 | `the container ended, and is started again` | Its container waits for its next [start](/resources/service#instances). |
+| `waiting for the health check (…)` | Its container runs for the first time and has not passed its [health check](/resources/service#health-check) yet. |
+| `does not pass the health check (…)` | Its container runs and stopped passing its health check, or was restarted and has not passed since. |
 | `no node can be chosen for it now`, `no node takes new instances now`, `moving to another node`, `placed over a minute ago, and not started`, `its node is gone`, `its node cannot read what it is to run` | The platform is still placing or starting it, and the application is not the cause. |
 | `its node has stopped reporting`, `it cannot be observed now` | The platform cannot observe it at the moment. |
+
+The parentheses hold the check and, once one has failed, how it failed:
+`GET /health on port 8080` with `was refused`, when nothing listens on the port
+or only on `127.0.0.1`, `got no answer in time`, `answered 503`, or for anything
+else `failed`. For an instance of an earlier version, `the last one` takes the
+check's place.
 
 When `deploy` exits [`pending`](#errors-and-exit-codes) for a service without an
 instance that takes traffic, its message gives the reasons, each once:
@@ -677,7 +686,7 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. |
+| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose instances do not become `healthy` stays in progress, and their [reasons](#instance-reasons) say why. |
 | 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
