@@ -45,14 +45,15 @@ begins with `::warning::`, and GitHub shows it on the run's page. The line is a
 warning: the command runs as it would without it, with the same stdout and exit
 code, whether it succeeds or fails.
 
-## Too many requests
+## Refused for now
 
-When the platform answers a request with HTTP 429 and says how long to wait,
-the command waits and sends the request again, for up to one minute of waiting
-per request. One line on stderr says so when the first wait starts:
+When the platform answers a request with HTTP 429, or a read with HTTP 503, and
+says how long to wait, the command waits and sends the request again, for up to
+one minute of waiting per request. One line on stderr says so when the first
+wait starts:
 
 ```text
-Too many requests (limit account_changes): trying again in 3s, as the platform asks.
+Refused for now (limit account_changes): trying again in 3s, as the platform asks.
 ```
 
 The parentheses name the limit, when the platform does. Every command that
@@ -92,12 +93,15 @@ A deploy to project shop changes:
 `uniac deploy --destructive` also deletes what uniac.yaml doesn't state:
   service worker  deleted, its volume worker.data is kept
   route old-shop  deleted, old.example.com stops
+These addresses stay, since uniac.yaml has no entry for their kind: route web-tcp (TCP). `uniac route delete <name>` closes one.
 ```
 
 With nothing more to delete, the second part is `` `uniac deploy --destructive`
-deletes nothing besides. `` Changed fields are named as in `uniac.yaml`, a
-variable as `env.<NAME>`, with `removed` when the service no longer declares it,
-and no value is printed. `plan` builds nothing, so the last line of the first
+deletes nothing besides. `` The line after it names the addresses
+[added in the dashboard](/resources/service#public-endpoints) that stay with a
+declared service, if there are any. Changed fields are named as in
+`uniac.yaml`, a variable as `env.<NAME>`, with `removed` when the service no
+longer declares it, and no value is printed. `plan` builds nothing, so the last line of the first
 part stands for the images. It is left out when every declared service is named
 above it. When nothing was compared, one line takes the place of all this: `Not
 compared with the running project, so what a deploy would change is not shown:
@@ -470,6 +474,8 @@ A successful `route delete` prints one line:
 ```text
 Deleted route <name> from project <project>. Its hostnames stop being served: <hostname>, <hostname>.
 ```
+
+For a TCP address the second sentence is `Its TCP address stops being served.`
 
 A successful `domain delete` prints the first line below, with the phase the
 domain was in, and a successful `domain record-remove` the second, with the record

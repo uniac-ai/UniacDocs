@@ -219,13 +219,14 @@ only `plan` names, as `env.<NAME> removed`.
 deletes every service and route that no package declares, however it was made.
 Only a TCP address or a `uniac.app` hostname
 [added in the dashboard](/resources/service#public-endpoints) stays, while its
-service is declared. Volumes stay with their data:
+service is declared, and is named too. Volumes stay with their data:
 
 ```text
 This deploy deletes what uniac.yaml doesn't state:
   service worker  deleted, its volume worker.data is kept
   route old-shop  deleted, old.example.com, shop.example.com stop
   service api     loses public port 5432 (tcp)
+These addresses stay, since uniac.yaml has no entry for their kind: route web-tcp (TCP). `uniac route delete <name>` closes one.
 Type the project name to confirm:
 ```
 
