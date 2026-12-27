@@ -46,6 +46,7 @@ its exit code.
 | `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
 | `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
+| `uniac route token <name> [--hostname <hostname>] [--dir <path>]` | Make a token that lets a program in to a [private](/resources/domain#private-addresses) hostname. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac deployment list [--dir <path>]` | Print the linked project's deployments, newest first. |
 | `uniac deployment show [<id>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
@@ -377,6 +378,7 @@ Beyond the purpose that the [invocation table](#invocation) gives:
 | `domain record-add` | Takes a `<type>` of `MX`, `TXT` or `CNAME` in any case. `--priority` gives an `MX` record's priority. |
 | `route list` | Prints the routes in name order, each public endpoint's included, with each hostname's [phase](/resources/domain#hostnames) and whether a purge of it is pending. |
 | `route purge <name>` | Asks for the [purge](/resources/domain#purge) and returns at once. `route list` shows when it is done. |
+| `route token <name>` | Makes a token for the route's hostname, or for the one that `--hostname` names, which a route with several needs. It takes a public endpoint's route too, such as `web-http`. Each run makes another token. For a public address it exits `deploy_failed`. |
 | `approval list` | Prints the approvals newest first: what each allows, the requester's summary, and whether a person approved or declined it. `--phase` takes `pending`, `approved` or `declined`. |
 
 `route purge` is for routes on the account's domains. `route delete` is for

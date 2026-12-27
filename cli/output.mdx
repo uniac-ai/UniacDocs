@@ -16,6 +16,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `token create` | The token alone. | What was created and when it ends, or an error block. |
 | `token list` | The report. | Error blocks. |
+| `route token` | The token alone. | Which address it opens and until when, or an error block. |
 | `logs` | Instance output. | Notices and error blocks. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
@@ -111,11 +112,12 @@ The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
 [generated description](/composition/yaml#generated-description), then
 shows shared image work under `Building` and named services under
-`Deploying`. Service rows include sources, declared public exposure, volumes,
-a declared replica count and a declared size, grouped by package for a
-workspace. `--full` adds environment values and the start command. `Routes`
-follows when the project declares any, then, once each, the domains its routes
-name that the account does not have:
+`Deploying`. Service rows include sources, declared public exposure, with
+`private` on a private address, volumes, a declared replica count and a declared
+size, grouped by package for a workspace. `--full` adds environment values and
+the start command. `Routes` follows when the project declares any, with
+`(private)` after a private one, then, once each, the domains its routes name
+that the account does not have:
 
 ```text
 Routes
@@ -380,6 +382,7 @@ approval   apr_3k9
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
+| `access` | `private, only the project's account is let in`. Absent for a public route. |
 | `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, no active domain of the account covers it`, `refused, it's under a domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |

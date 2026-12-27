@@ -252,6 +252,7 @@ storefront:
 | `service` | Yes | The name of the project's service that receives the hostnames' HTTP: one that any package declares, or another that the project has. |
 | `port` | Yes | The service's listen port, an integer from 1 to 65535. |
 | `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service empties the route's [cache](#caching) once it has replaced the instances. |
+| `access` | No | `public` or `private`, `public` when absent: whom the hostnames let in ([Private addresses](#private-addresses)). |
 
 Each of a service's [public endpoints](/resources/service#public-endpoints) is
 also one of the project's routes, which the service's `public_ports` decide.
@@ -296,9 +297,60 @@ port at `https://<hostname>` while the project has the service.
 | `ready` | The hostname and its certificate are set up at the edge, and, on an external domain, the hostname resolves at a public resolver, following `CNAME`s, only to the edge's IPv4 HTTP addresses. It reaches the service at `https://<hostname>` once the project has the service, and answers 404 until then. |
 | `refused` | The route does not hold it: the account does not hold the domain or the domain is not active (`domain_not_held`), another route holds the hostname (`in_use`), or a more specific domain another account holds covers it (`under_another_domain`). |
 
+### Private addresses
+
+A route, or an `http` [public endpoint](/resources/service#public-endpoints),
+with `access: private` lets in only who is signed in to the account that owns
+the project:
+
+```yaml
+notes:
+  type: route
+  domain: example.com
+  hostnames: [notes.example.com]
+  service: web
+  port: 8080
+  access: private
+```
+
+Uniac checks every request at its HTTP edge, before it reaches the service:
+
+| Request | Answer |
+|---|---|
+| A page that a browser opens without a sign-in at the address | The browser signs in at `uniac.ai` and comes back to the page. Who is signed in to Uniac already is asked nothing, and another account is refused there. |
+| Any other request without a valid token | `401`, with one line of text. |
+| A request with a valid token | The service's. |
+
+A sign-in is a token for one hostname that lasts 12 hours. The next page opened
+after that signs in again; until then, a page left open gets `401` on the
+requests it makes. A WebSocket is checked when it opens. A sign-in passes the
+address that the browser asked for, its path and query included, to Uniac's
+sign-in provider.
+
+A program sends a token of its own as the cookie `__Host-uniac-access`.
+`uniac route token <name>` makes one, which also opens one hostname for 12
+hours. Whoever has a token is let in. Signing out of Uniac leaves it valid, and
+deleting the route ends every token made for it.
+
+The token stays at the edge: the service receives its own cookies and the
+`Authorization` header as they were sent. The [cache](#caching) holds nothing of
+a private address. Inside the project, services reach each other on the private
+network without a token. In a browser, a page at one private hostname cannot
+call another, so a front end and its API share one hostname.
+
+A deployment sets `access` like every other field, so a declaration without it
+makes the address public, one made private in the dashboard included. The
+address stays the same and no replica is replaced. In a deployment that also
+brings a new version of the service, a public endpoint's `access` changes before
+that version runs, and a route's after.
+
+Private addresses need `uniac` 0.3.55 or newer, in a deploy job too. An older
+version refuses a file with `access`. Update it and keep the line: a deployment
+without the line makes the address public.
+
 ### Caching
 
-Uniac's edge cache stands in front of the hostnames routes hold on the
+Uniac's edge cache stands in front of the public hostnames routes hold on the
 account's domains. It is free: the copies it keeps, the requests it answers and
 the data it sends are not billed.
 
