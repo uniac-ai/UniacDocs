@@ -71,6 +71,7 @@ Each entry of a service's `public_ports` declares one:
 |---|---|---|
 | `port` | Yes | The application's listen port, 1 to 65535, as a number truncated toward zero. |
 | `type` | Yes | `http` or `tcp`. A service can have one of each. |
+| `access` | No | For `http`: `public` or `private`, `public` when absent. A [private address](/resources/domain#private-addresses) lets in only the account that owns the project. |
 
 | Type | Allocated endpoint |
 |---|---|
@@ -89,9 +90,9 @@ deployment that declares the service leaves it open, `--destructive` included.
 An `http` endpoint's hostname is the service's name, a hyphen and a random
 ending of at least 4 lowercase letters and digits, under `uniac.app`, such as
 `web-k3x9.uniac.app`. A service whose name is longer than 40 characters or has
-two hyphens in a row gets `service-` and a number in place of its name. The
-address is public: anyone who has it reaches the endpoint, and its random
-ending keeps nothing private.
+two hyphens in a row gets `service-` and a number in place of its name.
+Without `access: private`, anyone who has the address reaches the endpoint, and
+its random ending keeps nothing private.
 
 `uniac deploy` and `uniac status` print each endpoint's address. It stays the
 same across deployments that declare that endpoint, a change of its `port`

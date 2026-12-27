@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.54.
+This reference describes release 0.3.55.
 
 ## Invocation
 
@@ -46,6 +46,7 @@ its exit code.
 | `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
 | `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
+| `uniac route token <name> [--hostname <hostname>] [--dir <path>]` | Make a token that lets a program in to a [private](/resources/domain#private-addresses) hostname. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
 | `uniac deployment list [--dir <path>]` | Print the linked project's deployments, newest first. |
 | `uniac deployment show [<id>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
@@ -149,13 +150,13 @@ secrets isn't in the checkout: a step before this one writes the whole file
 from a secret of the repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.54 deploy
+- run: npx -y @uniac/cli@0.3.55 deploy
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
     UNIAC_PROJECT_URL: "a1b2c3"
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.54`, each run
+The step names the release of the CLI it runs. Without `@0.3.55`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -219,13 +220,14 @@ only `plan` names, as `env.<NAME> removed`.
 deletes every service and route that no package declares, however it was made.
 Only a TCP address or a `uniac.app` hostname
 [added in the dashboard](/resources/service#public-endpoints) stays, while its
-service is declared. Volumes stay with their data:
+service is declared, and is named too. Volumes stay with their data:
 
 ```text
 This deploy deletes what uniac.yaml doesn't state:
   service worker  deleted, its volume worker.data is kept
   route old-shop  deleted, old.example.com, shop.example.com stop
   service api     loses public port 5432 (tcp)
+These addresses stay, since uniac.yaml has no entry for their kind: route web-tcp (TCP). `uniac route delete <name>` closes one.
 Type the project name to confirm:
 ```
 
@@ -376,6 +378,7 @@ Beyond the purpose that the [invocation table](#invocation) gives:
 | `domain record-add` | Takes a `<type>` of `MX`, `TXT` or `CNAME` in any case. `--priority` gives an `MX` record's priority. |
 | `route list` | Prints the routes in name order, each public endpoint's included, with each hostname's [phase](/resources/domain#hostnames) and whether a purge of it is pending. |
 | `route purge <name>` | Asks for the [purge](/resources/domain#purge) and returns at once. `route list` shows when it is done. |
+| `route token <name>` | Makes a token for the route's hostname, or for the one that `--hostname` names, which a route with several needs. It takes a public endpoint's route too, such as `web-http`. Each run makes another token. For a public address it exits `deploy_failed`. |
 | `approval list` | Prints the approvals newest first: what each allows, the requester's summary, and whether a person approved or declined it. `--phase` takes `pending`, `approved` or `declined`. |
 
 `route purge` is for routes on the account's domains. `route delete` is for

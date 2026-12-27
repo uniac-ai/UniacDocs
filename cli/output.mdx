@@ -16,6 +16,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `token create` | The token alone. | What was created and when it ends, or an error block. |
 | `token list` | The report. | Error blocks. |
+| `route token` | The token alone. | Which address it opens and until when, or an error block. |
 | `logs` | Instance output. | Notices and error blocks. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
@@ -45,14 +46,15 @@ begins with `::warning::`, and GitHub shows it on the run's page. The line is a
 warning: the command runs as it would without it, with the same stdout and exit
 code, whether it succeeds or fails.
 
-## Too many requests
+## Refused for now
 
-When the platform answers a request with HTTP 429 and says how long to wait,
-the command waits and sends the request again, for up to one minute of waiting
-per request. One line on stderr says so when the first wait starts:
+When the platform answers a request with HTTP 429, or a read with HTTP 503, and
+says how long to wait, the command waits and sends the request again, for up to
+one minute of waiting per request. One line on stderr says so when the first
+wait starts:
 
 ```text
-Too many requests (limit account_changes): trying again in 3s, as the platform asks.
+Refused for now (limit account_changes): trying again in 3s, as the platform asks.
 ```
 
 The parentheses name the limit, when the platform does. Every command that
@@ -92,12 +94,15 @@ A deploy to project shop changes:
 `uniac deploy --destructive` also deletes what uniac.yaml doesn't state:
   service worker  deleted, its volume worker.data is kept
   route old-shop  deleted, old.example.com stops
+These addresses stay, since uniac.yaml has no entry for their kind: route web-tcp (TCP). `uniac route delete <name>` closes one.
 ```
 
 With nothing more to delete, the second part is `` `uniac deploy --destructive`
-deletes nothing besides. `` Changed fields are named as in `uniac.yaml`, a
-variable as `env.<NAME>`, with `removed` when the service no longer declares it,
-and no value is printed. `plan` builds nothing, so the last line of the first
+deletes nothing besides. `` The line after it names the addresses
+[added in the dashboard](/resources/service#public-endpoints) that stay with a
+declared service, if there are any. Changed fields are named as in
+`uniac.yaml`, a variable as `env.<NAME>`, with `removed` when the service no
+longer declares it, and no value is printed. `plan` builds nothing, so the last line of the first
 part stands for the images. It is left out when every declared service is named
 above it. When nothing was compared, one line takes the place of all this: `Not
 compared with the running project, so what a deploy would change is not shown:
@@ -107,11 +112,12 @@ The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
 [generated description](/composition/yaml#generated-description), then
 shows shared image work under `Building` and named services under
-`Deploying`. Service rows include sources, declared public exposure, volumes,
-a declared replica count and a declared size, grouped by package for a
-workspace. `--full` adds environment values and the start command. `Routes`
-follows when the project declares any, then, once each, the domains its routes
-name that the account does not have:
+`Deploying`. Service rows include sources, declared public exposure, with
+`private` on a private address, volumes, a declared replica count and a declared
+size, grouped by package for a workspace. `--full` adds environment values and
+the start command. `Routes` follows when the project declares any, with
+`(private)` after a private one, then, once each, the domains its routes name
+that the account does not have:
 
 ```text
 Routes
@@ -376,6 +382,7 @@ approval   apr_3k9
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
+| `access` | `private, only the project's account is let in`. Absent for a public route. |
 | `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, no active domain of the account covers it`, `refused, it's under a domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
@@ -470,6 +477,8 @@ A successful `route delete` prints one line:
 ```text
 Deleted route <name> from project <project>. Its hostnames stop being served: <hostname>, <hostname>.
 ```
+
+For a TCP address the second sentence is `Its TCP address stops being served.`
 
 A successful `domain delete` prints the first line below, with the phase the
 domain was in, and a successful `domain record-remove` the second, with the record
@@ -668,7 +677,7 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it followed the deployment, or a declared service, changed or not, has no instance that takes traffic; or `service delete` or `volume delete` stopped observing after five minutes. The work goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. |
+| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. |
 | 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
