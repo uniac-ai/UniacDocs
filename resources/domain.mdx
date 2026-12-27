@@ -289,7 +289,10 @@ port at `https://<hostname>` while the project has the service.
 ### Caching
 
 Uniac's edge cache stands in front of the hostnames routes hold on the
-account's domains. A `GET` or `HEAD` request without `Range` or `Upgrade` is
+account's domains. It is free: the copies it keeps, the requests it answers and
+the data it sends are not billed.
+
+A `GET` or `HEAD` request without `Range` or `Upgrade` is
 answered from a copy when the cache holds one. When it holds none, the
 request reaches the service as a
 `GET`, asking for `gzip` encoding when the visitor accepts it and for none
