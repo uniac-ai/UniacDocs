@@ -81,6 +81,11 @@ On deployment, a nonempty `public_ports` list replaces the service's public
 endpoints with exactly that list. Omitted or `[]`, it removes all of
 them. Both include endpoints set in the dashboard.
 
+An address added to a service in the dashboard is a route of its own, beside
+these endpoints. When it is a TCP address or a hostname under `uniac.app`, every
+deployment that declares the service leaves it open, `--destructive` included.
+`uniac route list` prints its name, and `uniac route delete <name>` closes it.
+
 An `http` endpoint's hostname is the service's name, a hyphen and a random
 ending of at least 4 lowercase letters and digits, under `uniac.app`, such as
 `web-k3x9.uniac.app`. A service whose name is longer than 40 characters or has
