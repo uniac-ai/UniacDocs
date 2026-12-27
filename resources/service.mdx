@@ -78,8 +78,7 @@ Each entry of a service's `public_ports` declares one:
 | `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
 
 On deployment, a nonempty `public_ports` list replaces the service's public
-endpoints with exactly that list. Omitted or `[]`, it removes all of
-them. Both include endpoints set in the dashboard.
+endpoints with exactly that list. Omitted or `[]`, it removes all of them.
 
 An address added to a service in the dashboard is a route of its own, beside
 these endpoints. When it is a TCP address or a hostname under `uniac.app`, every
@@ -214,7 +213,7 @@ written, with the service's newest version:
 | The image, start command, environment, size or volume changed | A new version, which replaces the running replicas. |
 
 A deployment leaves a service with exactly the public endpoints and variables
-of its declaration, and removes the others, such as those set in the
+of its declaration, and removes the others, such as a variable set in the
 dashboard. A service that no declaration names
 [stays as it is](/#project-lifetime). `uniac plan` prints beforehand what a
 deployment [would change](/cli/overview#planning-and-deployment).
@@ -391,9 +390,10 @@ What was typed and the output are not recorded.
 
 A service's dashboard page shows its state, public endpoints, deployment
 activity and resource usage. It sets the replica count, within the limits of a
-declaration's `replicas`, and changes public endpoints. The next deployment
-keeps that count unless its declaration sets `replicas`, and replaces the
-endpoints with its declaration's `public_ports`.
+declaration's `replicas`, changes and removes public endpoints, and
+[adds addresses](#public-endpoints). The next deployment keeps that count unless
+its declaration sets `replicas`, and replaces the endpoints with its
+declaration's `public_ports`.
 
 The project's **Logs** page, beside its graph, shows a service's
 [logs](#logs) for one instance or all of them: **Follow** adds output as it
