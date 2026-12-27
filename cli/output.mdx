@@ -7,14 +7,13 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | Progress. |
-| `plan` | The preview, or JSON with `--json`. | Errors. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | What it takes away and what it leaves undeclared, before it builds; the confirmation question of `--destructive` in a terminal; progress. |
+| `plan` | What a deployment would change, then the preview; or both as JSON with `--json`. | Errors, and with `--json` why nothing was compared. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
-| `env set`, `env unset` | The outcome or an error block. | |
-| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `token create` | The token alone. | What was created and when it ends, or an error block. |
 | `token list` | The report. | Error blocks. |
 | `logs` | Instance output. | Notices and error blocks. |
@@ -79,9 +78,34 @@ newest.
 
 ## Plan output
 
-The text preview names the local project and root directory, its optional
+The text starts with what a deployment to the linked project would do, and what
+`--destructive` would delete besides:
+
+```text
+A deploy to project shop changes:
+  service api: new version (env.LOG_LEVEL, memory_mib, public_ports, loses public port 5432 (tcp))
+  service web: change in place (replicas)
+  route storefront: create
+  route www: remove (www.example.com moves to route storefront)
+  a new version of each other service in uniac.yaml whose build gives another image
+
+`uniac deploy --destructive` also deletes what uniac.yaml doesn't state:
+  service worker  deleted, its volume worker.data is kept
+  route old-shop  deleted, old.example.com stops
+```
+
+With nothing more to delete, the second part is `` `uniac deploy --destructive`
+deletes nothing besides. `` Changed fields are named as in `uniac.yaml`, a
+variable as `env.<NAME>`, with `removed` when the service no longer declares it,
+and no value is printed. `plan` builds nothing, so the last line of the first
+part stands for the images. It is left out when every declared service is named
+above it. When nothing was compared, one line takes the place of all this: `Not
+compared with the running project, so what a deploy would change is not shown:
+<reason>`.
+
+The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
-[generated description](/composition/yaml#generated-description). It then
+[generated description](/composition/yaml#generated-description), then
 shows shared image work under `Building` and named services under
 `Deploying`. Service rows include sources, declared public exposure, volumes,
 a declared replica count and a declared size, grouped by package for a
@@ -99,7 +123,17 @@ When the account's domains cannot be read, one line takes their place:
 `The account's domains were not read, so a domain a route names that the
 account has none of is not named: <reason>`.
 
-`plan --json` emits `{project, digest, deployable, declarations}`. `project`
+`plan --json` emits `{changes, losses, destructive_deletes, project, digest,
+deployable, declarations}`. The first three are `null` when nothing was compared,
+and empty when there is nothing of the kind:
+
+| Field | Meaning |
+|---|---|
+| `changes[]` | `{kind, name, action, fields, replaces_instances}`: each change that a deployment makes. `action` is `create`, `new_version` or `in_place` for a service, `create` or `update` for a route, or `remove` for a route whose hostnames all move to declared routes or whose service the project does not have; `fields` are the paths that differ, such as `env.LOG_LEVEL` or `config.replicas`. |
+| `losses[]` | `{kind, name, hostnames, public_ports, volumes}`: what a declared service or route loses, and a route whose service the project does not have. The hostnames and the public endpoints, each `{port, type}`, stop; the volumes stay, without the service. |
+| `destructive_deletes[]` | In the same form, each service and route that only `uniac deploy --destructive` deletes. `null` when that is refused, for a route to a service that the description does not declare. |
+
+`project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
 package's relative `path`. The root package is `.`. `declarations` associates
 each `service` with its `package`.
@@ -108,41 +142,51 @@ start-command fields whether or not `--full` is supplied.
 
 ## Deployment record
 
-The root line names the local project. Its children report `plan`,
-`link`, `routes` when the project declares any, `build`,
-`push <service>`, `submit <service>`, and `observe <service>` for a service
-whose submission returned a task to follow.
-They include the digest of the generated description, project slug, the
-number of routes applied, image count, pushed image digest,
-submission outcome and observed status when available. Displayed
-digests are shortened, and image references and digests appear in the record
-section.
+The root line names the local project. Its children report `plan`, `link`,
+`compare` with the number of services and routes not in `uniac.yaml`, `build`,
+`push <service>` for each service, `create` with the deployment's id,
+`deployment`, and `services`, which reads what is running. They include the
+digest of the generated description, project slug, image count and pushed image
+digests when available. Displayed digests are shortened.
 
-`✓` marks completion and `✗` marks failure. On failure, the root line carries
+`✓` marks completion, `✗` marks failure, and `…` marks what was still under way
+when the command ended. On failure, the root line carries
 an error code and the failed stage includes its retained progress and error
 message. An interruption
 is classified under the stage in flight, and a nonzero exit can still leave
 a report and project or service rows.
 
-### Per-service release outcomes
+### Changes
 
-Each `release` block identifies the service and, as `declaration`, its package
-and name. It records whether the image was pushed, the
-submission outcome, the returned deployment ID and task ID, when there is a
-task, whether service state was read, and any failure phase or warnings.
+A `deployment` block gives the deployment's id, when it was created, its state,
+and a row for each change, deletions first. When a newer deployment takes the
+place of the one that `deploy` made and `deploy` follows it, each has its block:
 
-| Submission | Established fact |
+```text
+deployment  7f3c2a9e-1b1a-4c8e-9d43-0a4f3e1c2b7d
+  created   2026-12-24T09:00:00Z
+  state     in progress
+  change    service worker: remove (its volume worker.data is kept), completed
+  change    service db: change in place (volume.size_gb), completed
+  change    service api: new version (image, env.LOG_LEVEL), blocked: An instance's container kept exiting, and its node stopped restarting it.
+  change    route storefront: create, pending, waits for service api
+```
+
+| Part | Representation |
 |---|---|
-| `not attempted` | No registration was initiated for this service. |
-| `accepted` | The server acknowledged registration with a version's deployment task to follow: a new version's, or that of a new version still in progress; observed state is reported separately. |
-| `applied in place` | The server acknowledged registration with a task that changes the service's newest version in place: another replica count, other public ports or a larger volume, or such a change still in progress. |
-| `unchanged` | The service already runs the declaration; no version is made and there is no task. |
-| `rejected` | Registration received an explicit client-error refusal. |
-| `acceptance unconfirmed` | Registration was attempted without a conclusive response; the server may have accepted it. |
+| `state` | `in progress`, `succeeded at <time>`, or `replaced at <time>` when a newer deployment, or another change to one of its services or routes, ended it. |
+| `change` | The service or route, the action, in parentheses the fields that differ or what becomes of what a deletion leaves, and how far it is: `pending`, `in progress`, `completed`, or `blocked` with the reason. In a deployment that has ended, `not started` or `not completed`. |
 
-Failures retain earlier receipts and identify later unattempted work. An
-image push, accepted request, or cancellation does not establish the state
-of the running service.
+A service or route that already is what the description declares has no row,
+unless the deployment that this one replaced had not finished it. A change noted
+`begun by the deployment before this one` is of what the description does not
+declare: `deploy` does not wait for it, so the state can still be `in progress`
+when `deploy` ends.
+
+`deployment show` prints the same block, in the platform's order and without the
+parentheses, and `deployment list` one for each deployment with a `changes` row
+that counts them, as in `6, 5 completed, 1 blocked`. The platform keeps the newest
+10 deployments besides the one in progress.
 
 ## State rows
 
@@ -160,8 +204,8 @@ storage state in [Volume states](/resources/volume#states).
 | `status` | Reported status, followed by the `(observed/effective)` replica counts when the observed count is reported. |
 | `kind` | Reported service kind, omitted when unavailable. |
 | `size` | `<N> vCPU, <M> MiB`: the newest version's [size](/resources/service#size), omitted when unavailable. |
-| `lifecycle` | The newest version's reported phase, omitted when empty or `active`. |
-| `deploying` | The in-flight task state and its current step when reported. |
+| `lifecycle` | In `status`, the newest version's reported phase, omitted when empty or `active`. |
+| `deploying` | In `status`, the in-flight task state and its current step when reported. |
 | `replicas` | `<N> requested`, shown when the requested and effective counts differ. |
 | `instance` | One row per instance of any version of the service: its key, then its [status](/resources/service#instances), followed by `, started <time>` in RFC 3339 UTC once its container has started, as in `5b1e0f8c-3d2a-4c47-9e61-2f8d7a90c3b4 healthy, started 2026-11-03T14:02:07Z`, and by `: ` and the [reason](#instance-reasons) it is not `healthy`, when it has one, as in `9d02a7b1-6c4e-4f0b-8a35-71d0c2e9b846 starting: no node has room for it`. During a rollout, the previous version's instances show `terminating`. A service without instances has no `instance` row. |
 | `endpoint` | `<type> <address> → :<container-port>`; type and container port are omitted when unavailable. |
@@ -199,13 +243,11 @@ the words of this table. An instance on its way to its first start has none.
 | `no node can be chosen for it now`, `no node takes new instances now`, `moving to another node`, `placed over a minute ago, and not started`, `its node is gone`, `its node cannot read what it is to run` | The platform is still placing or starting it, and the application is not the cause. |
 | `its node has stopped reporting`, `it cannot be observed now` | The platform cannot observe it at the moment. |
 
-While `deploy` waits for a service, its progress shows the reasons of the
-newest version's instances after the current step, each reason once. When
-`deploy`, `env set` or `env unset` stops waiting and exits
-[`pending`](#errors-and-exit-codes), its message repeats them:
+When `deploy` exits [`pending`](#errors-and-exit-codes) for a service without an
+instance that takes traffic, its message gives the reasons, each once:
 
 ```text
-still Start instances after 5m0s: no node has room for it — check the dashboard
+service api is not up: the container keeps exiting
 ```
 
 ### Holds
@@ -232,13 +274,8 @@ volume read omits the volume section, and a failed read of the
 rows therefore do not establish that the corresponding remote facts are
 absent.
 
-When deployment otherwise succeeds but its read of a service's final state
-fails, it reports `state unread` as a warning. A failed local release-record write produces
-`release record not written: <error>`; the remote deployment is unaffected.
-These warnings leave the exit code unchanged. A name-only service row means
-registration was answered but service state was not read; it does not
-establish a running service. Rejected and unattempted submissions appear in
-release outcomes only.
+When a deployment succeeds but its read of a service fails, it reports a
+warning, leaves the service's block out and exits 0.
 
 Platform warnings are passed through, including unresolved
 [environment references](/resources/service#environment-and-references).
@@ -274,8 +311,8 @@ from production.
 ## Domains, routes and approvals
 
 `deploy` adds a `route` block for each route the project declares, after
-the volume blocks, as it read them again after the release; a failed read
-keeps what applying them established. `domain buy`, `domain add`,
+the volume blocks, as it read them after the deployment; a failed read leaves
+the block out. `domain buy`, `domain add`,
 `domain list`, `domain retry` and `domain auto-renew` print `domain` blocks,
 `domain check` prints an `offer` block, `domain records` and
 `domain record-add` print `record` blocks, `route list` and `route purge`
@@ -309,10 +346,8 @@ record    rec_7d2
   state   pending: being written at the registrar
 
 route       storefront
-  change    created
-  domain    example.com
   service   web, port 8080
-  hostname  www.example.com: refused, the account does not hold example.com, or it is not active
+  hostname  www.example.com: refused, no active domain of the account covers it
   next      the account has no domain example.com: run `uniac domain buy example.com` to buy it, or `uniac domain add example.com` if your own DNS provider runs it
 
 approval   apr_3k9
@@ -325,8 +360,7 @@ approval   apr_3k9
 
 | Row | Representation |
 |---|---|
-| `domain` | The domain's name, or in a route or record block the domain it is on. |
-| `change` | What this `deploy` did to a route: `created` or `updated`. Absent when it left the route as it stood, and outside `deploy`. |
+| `domain` | The domain's name, or in a record block the domain it is on. |
 | `state` of a domain | Its [phase](/resources/domain#purchase) as a sentence: `requested: reading its price at the registrar`; the one-year price and today's renewal price while `awaiting_approval`; `active until <time>`, followed by `; renews each year at the registrar's renewal price, <price> today` or `; auto-renew is off, so it expires then`; the reason of a failure, such as `unavailable: a trademark is registered for the name, and Uniac does not register a name under a trademark notice`. |
 | `state` of an [external domain](/resources/domain#a-domain-your-own-dns-runs) | `verifying: publish the records below at your DNS provider`; `verifying: the name's DNS delegates to another account, which holds it; publish the records below at your DNS provider to hold it here`; `verifying: Uniac's edge is listing the records to publish` before the edge lists them; or `active: keep the records below published at your DNS provider`. |
 | `state` of an offer | `available for <price> for one year; it renews each year at the registrar's renewal price, <price> today`, or `unavailable:` with the reason. |
@@ -336,13 +370,13 @@ approval   apr_3k9
 | `renewal` | A renewal under way: `charging the renewal`, `payment failed: <reason>; charged again at <time>`, or `paid: extending the registration`. |
 | `serving` | Whether Uniac's HTTP edge serves the domain: `serving at the edge`, or `being set up at the edge`. Absent until the domain is held. |
 | `publish` | For an external domain, one row per record to publish at its DNS provider, in the edge's order, after `next`, a route hostname's own `_acme-challenge` record included once a route holds a hostname two labels or more below the domain: `<type> <name> <value>`, followed by `, or instead <type> <name> <value> and <type> <name> <value>` for the `A` records that may stand in place of an apex's `ANAME`. |
-| `next` | What a person can do: `a person approves the purchase from the bell in the dashboard once its price is read` while `requested`; `approve or decline it from the bell in the dashboard`; run `uniac domain retry <name>`, after the card is fixed or added for a failed payment; for a name unavailable for a premium price or a trademark, `` choose another name, and run `uniac domain delete <name>` to remove this one ``; for a `verifying` external domain, `publish the records below; Uniac checks them`, or `` run `uniac domain list` in a moment to see the records to publish `` before the edge lists them; for an available offer, `` run `uniac domain buy <name>` ``; in a route block whose domain the account does not have, `` the account has no domain <domain>: run `uniac domain buy <domain>` to buy it, or `uniac domain add <domain>` if your own DNS provider runs it ``. |
+| `next` | What a person can do: `a person approves the purchase from the bell in the dashboard once its price is read` while `requested`; `approve or decline it from the bell in the dashboard`; run `uniac domain retry <name>`, after the card is fixed or added for a failed payment; for a name unavailable for a premium price or a trademark, `` choose another name, and run `uniac domain delete <name>` to remove this one ``; for a `verifying` external domain, `publish the records below; Uniac checks them`, or `` run `uniac domain list` in a moment to see the records to publish `` before the edge lists them; for an available offer, `` run `uniac domain buy <name>` ``; in a route block with a hostname that no domain of the account covers, `` the account has no domain <domain>: run `uniac domain buy <domain>` to buy it, or `uniac domain add <domain>` if your own DNS provider runs it ``. |
 | `offer` | The name checked. |
 | `record` | The record's id, which `domain record-remove` takes. |
 | `sets` | `<type> <host> <value>`, followed by `, priority <n>` for an `MX` record. |
 | `route` | The route's name. |
 | `service` | `<service>, port <port>`, followed by `(the project has no service <service>)` when the project has none. |
-| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, the account does not hold <domain>, or it is not active`, `refused, it's under a more specific domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
+| `hostname` | One row per hostname, in the route's order: `<hostname>: ready at https://<hostname>`; for a ready hostname whose service the project does not have, `set up at https://<hostname>, but answers 404 until service <service> exists`; `pending, waiting for the edge to confirm it serves it`, `refused, another route holds it`, `refused, no active domain of the account covers it`, `refused, it's under a domain another account holds`, or `waiting for the platform to decide whether this route holds it`. While a [purge](/resources/domain#purge) of the hostname is pending, the row ends `; purge pending`. |
 | `approval` | The approval's id. |
 | `action`, `subject`, `summary` | What approving allows, such as `purchase`; the object it is about, as `<group>/<resource>/<key>`; and the requester's sentence for the person deciding. |
 
@@ -612,22 +646,6 @@ MODE=production
 A value that holds line breaks prints with them. A service without variables
 prints `Service <name> has no variables.` on stderr and exits 0.
 
-A successful `env set` or `env unset` prints the version that has the changed
-variables, a `Warning:` line for each platform warning, such as a reference
-[left out](/resources/service#resolution), and two lines on the change's
-effect:
-
-```text
-Version 8 of web has the changed variables.
-Changing a variable replaces the service's instances.
-The next `uniac deploy` sets the variables `uniac.yaml` declares, replacing changes made here.
-```
-
-The first line reads `Started the change of <service> from version <n>.` when
-the platform accepted the change but its state could not be read. A change
-that leaves the variables as they are prints `Service <service> already has
-these variables; nothing was changed.` and exits 0.
-
 ## Errors and exit codes
 
 A `status` error block contains `error <code>`, a human-readable `message`
@@ -637,28 +655,27 @@ may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 `service delete`, `volume delete`, `project list`, `project delete`, `usage`,
-and the `domain`, `route`, `approval` and `token` commands:
+and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 
 | Exit | Code | Condition |
 |---|---|---|
 | 0 | — | The command succeeded. |
-| 2 | `usage` | An invalid invocation, a malformed argument such as a variable name or a `--month` that breaks its format included; a delete with neither `--silent` nor a terminal; or a typed name that does not match. Nothing is deployed or deleted, and no code is printed on stdout. |
+| 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` that breaks its format included; a delete with neither `--silent` nor a terminal; or a typed name that does not match. Nothing is deployed or deleted, and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, or HTTP 401 from the platform or project API. |
-| 4 | `not_linked` | No binding, a project that is absent or does not match the binding, a `UNIAC_PROJECT_URL` that names no project on the account, a conflict between the binding and `UNIAC_PLATFORM_URL`, or no projects for the picker of `deploy`. Without a usable credential, a missing binding exits 3. |
-| 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing build directory or Dockerfile. |
+| 4 | `not_linked` | No binding, a project that is absent or does not match the binding, a `UNIAC_PROJECT_URL` that names no project on the account, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
+| 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
-| 8 | `deploy_failed` | The platform refused a request or a read, or a newer deployment superseded this one. The message gives the reason. |
+| 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy`, `env set`, `env unset`, `service delete` or `volume delete` stopped observing work the platform is still doing, after five minutes. The work goes on, and `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. For `deploy`, services registered after it are not attempted; deploy again once it finishes. |
-| 70 | `internal` | Unclassified failure, including unanswered input in the picker of `deploy` and a new API token that could not be written to stdout. |
+| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it followed the deployment, or a declared service, changed or not, has no instance that takes traffic; or `service delete` or `volume delete` stopped observing after five minutes. The work goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose containers do not start stays in progress, and its instances' [reasons](#instance-reasons) say why. |
+| 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
 usage month that does not exist, a new API token that is past the account's
 100 or whose name is malformed or already in use, a project that `project delete` or `usage --project` does
 not find, an `--instance` that matches no instance or several, a volume a service is bound to, a domain the account holds or is
-buying, an `env` change made from a version that is no longer the service's
-newest, an operation the platform does not serve, HTTP 403, and any other
+buying, an operation the platform does not serve, HTTP 403, and any other
 refused API read, HTTP 500 included.
 
 An upload by a CLI release earlier than 0.3.43 is a push failure whose message

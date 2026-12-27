@@ -249,7 +249,7 @@ storefront:
 |---|---|---|
 | `domain` | Yes | A domain the account has, such as `example.com`: at least two dot-separated labels of lowercase letters, digits and hyphens. |
 | `hostnames` | Yes | Array of 1 to 10 distinct hostnames, each the domain or a name under it, such as `example.com` and `app.example.com`. A wildcard is not a hostname. |
-| `service` | Yes | The name of the project's service that receives the hostnames' HTTP, declared in any of the project's packages. |
+| `service` | Yes | The name of the project's service that receives the hostnames' HTTP: one that any package declares, or another that the project has. |
 | `port` | Yes | The service's listen port, an integer from 1 to 65535. |
 | `purge_on_deploy` | No | Boolean, `true` when absent: whether a new version of the service empties the route's [cache](#caching) once it has replaced the instances. |
 
@@ -264,10 +264,12 @@ port counts as one.
 
 A route is an exposure of its own: a service reached at a route's hostnames
 needs no public endpoint, and its public endpoints keep their own addresses. A
-route can name a service the project does not have yet: its hostnames answer
-404 until the service is deployed, and reach it from then on. A route's state
-describes its hostnames and its service, not whether the application answers
-on the port.
+deployment creates a route after its service, and is refused when neither the
+description nor the project has that service. `deploy --destructive` deletes the
+services that the description does not declare, so it is refused when a route
+names one of them. While the project does not have the
+service, the route's hostnames answer 404. A route's state describes its
+hostnames and its service, not whether the application answers on the port.
 
 ### Hostnames
 
@@ -366,7 +368,10 @@ together.
 ### Route lifecycle
 
 A route stays until it is deleted, including after its declaration leaves
-the composition. An update replaces its whole configuration, and a hostname
-it keeps stays served throughout. Deleting a route stops serving its
-hostnames at once and removes their certificates; its domain stays with the
-account. Deleting the project deletes its routes.
+the composition, when [`uniac deploy --destructive`](/#project-lifetime) deletes
+it. Every `uniac deploy` deletes a route whose service the project does not have,
+and one whose hostnames the composition all names under other routes. A hostname
+that moves to another route stays served meanwhile. An update replaces a route's
+whole configuration, and a hostname it keeps stays served throughout. Deleting a
+route stops serving its hostnames at once and removes their certificates; its
+domain stays with the account. Deleting the project deletes its routes.

@@ -109,16 +109,16 @@ name and a plaintext string value, which can contain [references](#references)
 to the service's own configuration or to another service declared in the same
 package. Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
 builtin reference. A service accepts at most 64 declared variables, with names
-up to 128 characters and values up to 4096 characters. One deploy of a service,
-its variables' values included, holds at most 50,000 opening brackets, `[` and
-`{` counted together.
+up to 128 characters and values up to 4096 characters. One deployment holds every
+service and route of the project, the variables' values included: at most 1 MiB
+as JSON, with at most 50,000 opening brackets, `[` and `{` counted together. A
+larger one is refused with `The body is over 1 MiB.`, and nothing changes.
 
 Declared values are stored with the deployment as written, and the dashboard
 shows the newest version's values. Only `${{…}}` references are replaced: a
 shell's form such as `${STRIPE_KEY}` reaches the container as that text.
 
-A service's variables can also be changed outside its declaration, with
-`uniac env set` and `uniac env unset` or in the dashboard. The change makes a
+A service's variables can also be changed in the dashboard. The change makes a
 new version, with everything else as in the service's newest one, whose
 instances replace the running ones. The next `uniac deploy`
 [compares](#runtime-and-deployment-versions) the declaration with that version:
@@ -192,9 +192,9 @@ service always ends it.
 
 ## Runtime and deployment versions
 
-In live state, a deployment is a version of one service, with its own
-lifecycle and running containers. A service keeps its execution type across
-versions; a deployment that changes the type is rejected.
+A service runs in versions, each with its own lifecycle and running containers.
+It keeps its execution type across versions; a deployment that changes the type
+is rejected.
 
 Each `uniac deploy` compares every declared service's declaration, as
 written, with the service's newest version:
@@ -202,15 +202,16 @@ written, with the service's newest version:
 | The declaration, against that version | Result |
 |---|---|
 | Unchanged | Nothing; no version is made. |
-| Unchanged, while its deployment is in progress | That deployment goes on. |
+| Unchanged, while that version is still starting | That version goes on starting. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
 | The image, start command, environment, size or volume changed | A new version, which replaces the running replicas. |
 
 A deployment leaves a service with exactly the public endpoints and variables
 of its declaration, and removes the others, such as those set in the
-dashboard. Before a deployment, `uniac status` prints the public endpoints and
-the replica count that a service has, and `uniac env <service>` its variables.
+dashboard. A service that no declaration names
+[stays as it is](/#project-lifetime). `uniac plan` prints beforehand what a
+deployment [would change](/cli/overview#planning-and-deployment).
 
 A new version starts a stateless service's new replicas beside the running ones,
 which stop as the new ones become `healthy`. A singleton's previous replica
@@ -219,12 +220,13 @@ it running until that volume is ready. A new version that runs what an earlier
 one does, the resolved values of its references included, keeps the replicas
 that the earlier one still has and starts only the ones it lacks.
 
-A deployment succeeds once as many of its instances are `healthy` as its
-replica count and the containers it replaces or drops are removed. Until then
-it is in progress, and it does not fail: a container that cannot start, or
-that exits after it starts, keeps its deployment in progress, and its
-[instance](#instances) status shows why. A deployment to zero replicas
-completes once the containers are removed.
+A service's change is completed once as many of its instances are `healthy` as
+its replica count and those that a lower count drops are removed. Instances of
+the version it replaces can still be stopping then. Until every change is
+completed the deployment is in progress, and it does not fail: a container that
+cannot start keeps it in progress, and its [instance](#instances) status shows
+why. One that runs and then exits can be `healthy` while it runs, so the
+deployment can succeed.
 
 ### Instances
 
@@ -368,8 +370,8 @@ What was typed and the output are not recorded.
 
 | Fact | Meaning |
 |---|---|
-| Version | The service's newest version, identified by its number. While its deployment is in progress, instances of earlier versions can still be serving. |
-| Lifecycle | The deployment's phase: `preparing`, `active`, or `retiring`. |
+| Version | The service's newest version, identified by its number. While it is starting, instances of earlier versions can still be serving. |
+| Lifecycle | The version's phase: `preparing`, `active`, or `retiring`. |
 | Size | The newest version's vCPUs and memory in MiB. |
 | Requested replicas | The requested container count. |
 | Effective replicas | The container count after platform policy is applied. |
@@ -396,7 +398,7 @@ service's window stays open; choosing another instance ends it and opens one
 there. After a terminal ends, **New terminal** opens another.
 
 **Delete service** deletes the service, confirmed by typing its name.
-Deleting a service stops its replicas and removes its deployments, images and
+Deleting a service stops its replicas and removes its versions, images and
 public endpoints. The service reports `terminating` until the removal
 completes, and is then gone. Its [volume](/resources/volume#lifecycle) is
 unbound and keeps its data.

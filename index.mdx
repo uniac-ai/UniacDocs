@@ -69,6 +69,13 @@ The project keeps its services, volumes and routes independently of the
 application description: each stays until it is deleted, including after its
 declaration leaves the description, or until an unpaid account's
 [suspension](#credit) removes the project.
+[`uniac deploy --destructive`](/cli/overview#planning-and-deployment) deletes
+every service and route that the description does not declare, and keeps their
+volumes.
+
+Applications in separate repositories can deploy to one project, each declaring
+services and routes under names of its own. None of them then uses
+`--destructive`, which would delete what the others declare.
 
 The [dashboard](https://uniac.ai) opens an account's projects and their
 services, each project at `https://uniac.ai/projects/<name>`. A project's
