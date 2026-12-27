@@ -120,8 +120,9 @@ as JSON, with at most 50,000 opening brackets, `[` and `{` counted together. A
 larger one is refused with `The body is over 1 MiB.`, and nothing changes.
 
 Declared values are stored with the deployment as written, and the dashboard
-shows the newest version's values. Only `${{…}}` references are replaced: a
-shell's form such as `${STRIPE_KEY}` reaches the container as that text.
+shows the newest version's. Only `${{…}}` references are replaced, not a shell's
+`${STRIPE_KEY}`. A secret is in `uniac.yaml` as its value, and that file stays
+out of version control: `uniac deploy` reads it from the directory.
 
 A service's variables can also be changed in the dashboard. The change makes a
 new version, with everything else as in the service's newest one, whose

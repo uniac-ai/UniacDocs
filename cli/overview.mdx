@@ -144,7 +144,9 @@ and `volume delete`) select it as follows:
 `UNIAC_PROJECT_URL` and an [API token](/cli/authentication#api-tokens) in
 `UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
 program runs without a person. This step of a GitHub Actions job deploys the
-checked-out project to the one whose slug is `a1b2c3`:
+checked-out project to the one whose slug is `a1b2c3`. A `uniac.yaml` with
+secrets isn't in the checkout: a step before this one writes the whole file
+from a secret of the repository.
 
 ```yaml
 - run: npx -y @uniac/cli@0.3.54 deploy
