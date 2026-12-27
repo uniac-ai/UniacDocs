@@ -467,7 +467,7 @@ total           $3.35
 credit          $16.19
 credit expires  $3.69 at 2027-01-05T00:00:00Z
 credit renews   $5.00 at 2027-01-05T00:00:00Z
-auto-reload     $10.00 below $2.00, at most $20.00 a month
+auto-reload     to $15.00 at $5.00, at most $20.00 a month
 
 Category  Quantity      Cost
 CPU       3.2 vCPU·h    $0.09
@@ -502,7 +502,7 @@ month, without `--project`:
 | `credit` | The credit available. The account's services [stop](/#credit) when there is none. Buying credit and auto-reload, both on the dashboard's [Settings page](https://uniac.ai/settings), add to it beyond what the subscription brings. |
 | `credit expires` | A part of the available credit and when it expires, one row per part, soonest first. Usage draws on the parts in this order, then on the rest, which does not expire. |
 | `credit renews` | The credit each monthly cycle of the subscription brings, and when the next one does. Left out unless a subscription renews. |
-| `auto-reload` | The credit auto-reload buys, the available credit below which it buys it, and its monthly cap if it has one. Left out unless auto-reload is on and the subscription is active. Auto-reload ends with a canceled subscription, and `, until <time>` then says when. |
+| `auto-reload` | The credit that auto-reload brings the account back to, the available credit at which it does, and its monthly cap if it has one. Left out unless auto-reload is on and the subscription is active. A failed payment turns it off. Auto-reload ends with a canceled subscription, and `, until <time>` then says when. |
 
 When the platform does not give a row's figure, the row reads `not read:` and
 the reason, and the command still exits 0.
