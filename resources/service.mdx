@@ -219,11 +219,11 @@ dashboard. A service that no declaration names
 deployment [would change](/cli/overview#planning-and-deployment).
 
 A new version starts a stateless service's new replicas beside the running ones,
-which stop as the new ones become `healthy`. A singleton's previous replica
-stops first, and a singleton change that declares a volume not yet ready keeps
-it running until that volume is ready. A new version that runs what an earlier
-one does, the resolved values of its references included, keeps the replicas
-that the earlier one still has and starts only the ones it lacks.
+which stop once the new processes run, even before the application answers. A
+singleton's previous replica stops first, but not before a volume that the new
+version declares is ready. A new version that runs what an earlier one does, the
+resolved values of its references included, keeps the replicas that the earlier
+one still has and starts only the ones it lacks.
 
 A service's change is completed once as many of its instances are `healthy` as
 its replica count and those that a lower count drops are removed. Instances of
