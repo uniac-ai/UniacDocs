@@ -61,14 +61,15 @@ the requested size changes nothing, and one that differs from the service's
 newest version only in that is
 [unchanged](/resources/service#runtime-and-deployment-versions).
 
-A larger `size_gb` grows the volume while the service runs, and the service
-keeps its version and its instance. The deployment requests the size and
-completes without waiting for it; the volume's storage then grows, and the
-running container sees the added space within seconds. Until then the growth is
-pending: the requested size is larger than the volume's size, and the platform
-retries the growth until it is made. A volume whose storage is still being
-created takes the largest size declared for it. Storage is charged at the
-volume's size, the grown size from the minute the volume shows it.
+A larger `size_gb` grows the volume and what it costs: storage is charged at
+the volume's size, the grown size from the minute the volume shows it. The
+volume grows while the service runs, and the service keeps its version and its
+instance. The deployment requests the size and completes without waiting for
+it; the volume's storage then grows, and the running container sees the added
+space within seconds. Until then the growth is pending: the requested size is
+larger than the volume's size, and the platform retries the growth until it is
+made. A volume whose storage is still being created takes the largest size
+declared for it.
 
 In the dashboard, a volume's window requests a size without a deployment.
 **Grow** takes a size at or above the volume's size. **Withdraw**, offered
