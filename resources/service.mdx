@@ -88,8 +88,8 @@ two hyphens in a row gets `service-` and a number in place of its name. The
 address is public: anyone who has it reaches the endpoint, and its random
 ending keeps nothing private.
 
-An endpoint's address belongs to its service and its type. It stays the same
-across deployments that declare that endpoint, a change of its `port`
+`uniac deploy` and `uniac status` print each endpoint's address. It stays the
+same across deployments that declare that endpoint, a change of its `port`
 included, and ends when the endpoint is removed. An endpoint declared again
 gets a new address.
 
