@@ -215,7 +215,9 @@ only `plan` names, as `env.<NAME> removed`.
 
 `deploy --destructive` makes the project what the description declares: it also
 deletes every service and route that no package declares, however it was made.
-Volumes stay with their data:
+Only a TCP address or a `uniac.app` hostname
+[added in the dashboard](/resources/service#public-endpoints) stays, while its
+service is declared. Volumes stay with their data:
 
 ```text
 This deploy deletes what uniac.yaml doesn't state:
@@ -374,9 +376,10 @@ Beyond the purpose that the [invocation table](#invocation) gives:
 | `route purge <name>` | Asks for the [purge](/resources/domain#purge) and returns at once. `route list` shows when it is done. |
 | `approval list` | Prints the approvals newest first: what each allows, the requester's summary, and whether a person approved or declined it. `--phase` takes `pending`, `approved` or `declined`. |
 
-`route purge` and `route delete` are for routes on the account's domains. A
-public endpoint's route is changed or removed through the service's
-`public_ports`.
+`route purge` is for routes on the account's domains. `route delete` is for
+these and for an address
+[added in the dashboard](/resources/service#public-endpoints). A public
+endpoint's route is changed or removed through the service's `public_ports`.
 
 Each of these commands first checks that the platform serves its operation,
 and exits `deploy_failed` when it does not. A refusal, such as a retry of a
