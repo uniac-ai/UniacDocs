@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.53.
+This reference describes release 0.3.54.
 
 ## Invocation
 
@@ -18,18 +18,16 @@ its exit code.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Validate and preview every service and route in the owning project. |
+| `uniac plan [--json] [--full] [--dir <path>]` | Show what a deployment would change, and preview every service and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac project list` | Print the account's projects, and which one the directory is linked to. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
-| `uniac deploy [--dir <path>]` | Build and deploy every declaration in the owning project. |
+| `uniac deploy [--destructive] [--yes] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare. |
 | `uniac status [--dir <path>] [service]` | Read a linked project's state, or one named service. |
 | `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--dir <path>]` | Print what a service's instances write. |
 | `uniac exec <service> [--instance <id>] [-i] [--dir <path>] -- <command> [<arg>...]` | Run one command in an instance of a service. |
 | `uniac exec -it <service> [--instance <id>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal in an instance of a service. |
 | `uniac env <service> [--dir <path>]` | Print a service's variables. |
-| `uniac env set <service> NAME=value [NAME=value...] [--dir <path>]` | Add or replace variables of a service. |
-| `uniac env unset <service> NAME [NAME...] [--dir <path>]` | Remove variables of a service. |
 | `uniac service delete <name> [--dir <path>] [--silent]` | Delete a service from the linked project. |
 | `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
@@ -49,6 +47,8 @@ its exit code.
 | `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
 | `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
 | `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
+| `uniac deployment list [--dir <path>]` | Print the linked project's deployments, newest first. |
+| `uniac deployment show [<id>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac token create <name> [--expires <days>d\|never]` | Create an [API token](/cli/authentication#api-tokens) and print it once. |
 | `uniac token list` | Print the account's API tokens and when each ends. |
@@ -72,8 +72,8 @@ package.
 
 The commands that work on a local project find it from their starting
 directory: `plan`, `deploy`, `link`, `status`, `logs`, `exec`, `env`, the
-`route` commands, `service delete` and `volume delete`. A containing
-[workspace](/composition/yaml#workspaces-and-packages) owns its included
+`route` and `deployment` commands, `service delete` and `volume delete`. A
+containing [workspace](/composition/yaml#workspaces-and-packages) owns its included
 packages, so starting from a member or its subdirectory selects the same
 project as starting from the root. Without a workspace, the nearest ancestor
 `uniac.yaml` owns the standalone project. Above that project, only a
@@ -103,8 +103,9 @@ credential each command uses.
 `link` resolves the local project first. An exact project slug or a uniquely
 matching name selects the project directly. Without an argument, `link` opens
 the project picker, whatever the number of projects, and several matching
-names open it too. The command fails when nothing matches, the account has no
-projects, or required input stays unanswered.
+names open it too. The picker needs a terminal on standard input. The command
+fails when nothing matches, the account has no projects, or nobody picks one,
+as without a terminal.
 
 Linking writes or replaces `.uniac/deploy.json` at the owning project root:
 
@@ -123,8 +124,8 @@ destination when it starts, so a concurrent relink applies to later
 operations.
 
 The commands that act on the linked project (`deploy`, `status`, `logs`,
-`exec`, `env`, the `route` commands, `service delete` and `volume delete`)
-select it as follows:
+`exec`, `env`, `plan`, the `route` and `deployment` commands, `service delete`
+and `volume delete`) select it as follows:
 
 - A nonempty `UNIAC_PROJECT_URL` names a project by its gateway URL or slug,
   in place of the binding, and the platform origin comes from
@@ -135,8 +136,10 @@ select it as follows:
   conflicting explicit `UNIAC_PLATFORM_URL` fails before a network call. A
   binding without `platform_url` uses the selected default platform; one
   without `gateway_url` derives the gateway from its slug.
-- Without a binding or override, `deploy` opens the project picker and saves
-  the selected binding; the others report that the project is not linked.
+- Without a binding or override, `deploy` in a terminal opens the project
+  picker and saves the selected binding. Without a terminal, or with `--yes`, it
+  links nothing and fails with `not_linked`; the others report that the project
+  is not linked.
 
 `UNIAC_PROJECT_URL` and an [API token](/cli/authentication#api-tokens) in
 `UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
@@ -144,14 +147,14 @@ program runs without a person. This step of a GitHub Actions job deploys the
 checked-out project to the one whose slug is `a1b2c3`:
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.53 deploy
+- run: npx -y @uniac/cli@0.3.54 deploy
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
     UNIAC_PROJECT_URL: "a1b2c3"
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.53`, each run of
-the job takes the newest release, which can read another
+The step names the release of the CLI it runs. Without `@0.3.54`, each run
+of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
 
@@ -160,13 +163,20 @@ with a newer release shows whether it reads the file before the step names it.
 `plan` and `deploy` always cover the whole project: every service and route of
 its root and included packages.
 
-`plan` performs [description validation](/composition/yaml#validation)
-locally and needs no Docker. For a project with routes, it reads the account's
-domains, with the platform and credentials of `project create`, and names each
-domain a route names that the account does not have; when it cannot read them,
-it says so and prints the rest. `--full` expands the text preview; `--json`
-returns the generated description, as [Plan output](/cli/output#plan-output)
-specifies.
+`plan` performs [description validation](/composition/yaml#validation) locally
+and needs no Docker. It then compares the description with what the linked
+project runs, and prints first what a deployment would change and lose, then
+what `deploy --destructive` would delete besides. It changes nothing. Without a
+credential, a link or an answer from the platform, `plan` says that it compared
+nothing, prints the preview alone and exits 0. A description that a deployment
+refuses for what the project runs, such as another type for a service, fails.
+
+For a project with routes, `plan` reads the account's domains, on the linked
+project's platform or, without a link, with the platform and credentials of
+`project create`, and names each domain a route names that the account does not
+have; when it cannot read them, it says so and prints the rest. `--full` expands
+the text preview; `--json` returns the comparison and the generated description,
+as [Plan output](/cli/output#plan-output) specifies.
 
 `plan` and `deploy` check each file's
 [version](/composition/yaml#file-version) before the rest of the file. A version
@@ -174,9 +184,9 @@ they do not read is a description failure whose message names every such file
 and says what to change in each. The other commands need only the project's
 link, and work with a file of any version.
 
-`deploy` repeats this planning before authentication or remote activity. It
-additionally requires credentials for the target project's platform, a
-reachable local Docker daemon for either `image:` or `build:`, and release
+`deploy` validates the description in the same way before authentication or
+remote activity. It additionally requires credentials for the target project's
+platform, a reachable local Docker daemon for either `image:` or `build:`, and release
 0.3.43 or later of the CLI, whose image uploads the platform takes. An
 [earlier release's upload](/cli/output#errors-and-exit-codes) is a push
 failure. Before Docker or image work, deployment checks the credential with the
@@ -184,17 +194,41 @@ platform. It looks up the project's slug and requires the returned name, slug
 and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
 names in the account-level project listing.
 
-A project that declares [routes](/resources/domain#routes) has them
-applied after the project check and before image work. Deployment first
-checks that the platform serves routes on the project, and exits
-`deploy_failed` before applying anything when it does not. Each declared
-route is created when the project does not have it, updated when its
-configuration differs, and otherwise left alone, and a route whose domain
-the account does not have names that domain with the commands that add it.
-A refusal stops the deployment before image work, and the routes applied
-before it stay. Deployment waits on no hostname: after the release, it reads
-each declared route again and
-[reports](/cli/output#domains-routes-and-approvals) where each stands.
+Deployment makes each service and route that the description declares what it
+states, and leaves every other one of the project as it is. It replaces the whole
+service or route, so an address that the description no longer states stops: a
+hostname, or a public endpoint of a type that the service does not declare. A
+service that declares another volume than it had, or none, starts without the
+data of the one it had, which stays. Before image work, the CLI names these on
+stderr, and what the description does not declare, and asks nothing:
+
+```text
+This deploy takes away what uniac.yaml doesn't state:
+  service api  loses public port 5432 (tcp)
+uniac.yaml doesn't state these, so they stay: service worker, route old-shop. `uniac deploy --destructive` would delete them.
+```
+
+A hostname that a declared route takes from another one is reported as moving. A
+route left without a hostname is deleted, as is one whose service the project
+does not have. A service also loses each variable that it does not declare, which
+only `plan` names, as `env.<NAME> removed`.
+
+`deploy --destructive` makes the project what the description declares: it also
+deletes every service and route that no package declares, however it was made.
+Volumes stay with their data:
+
+```text
+This deploy deletes what uniac.yaml doesn't state:
+  service worker  deleted, its volume worker.data is kept
+  route old-shop  deleted, old.example.com, shop.example.com stop
+  service api     loses public port 5432 (tcp)
+Type the project name to confirm:
+```
+
+With a terminal on standard input it asks once for the whole list, and any
+answer but the project's name exits 2 with nothing built. With `--yes`, or
+without a terminal, as in a script, in CI or run by an agent, it deletes the
+whole list without a question.
 
 For each service's [source](/resources/service#configuration), deployment
 pulls the prebuilt image using local Docker credentials or builds from the
@@ -204,40 +238,43 @@ run, services sharing a source and target platform share image work. Dockerfile
 syntax, missing build stages, failing build commands, image pulls and daemon
 availability are checked during this work. The resulting image is pushed to the
 project's repository at the platform's image registry,
-`registry.uniac.ai/<project slug>:<service>` on the default platform, and
-registered by its digest with the service description.
+`registry.uniac.ai/<project slug>:<service>` on the default platform, and the
+deployment names it by its digest.
 
-All service images are checked before the first push. Each run submits every
-declared service, which the platform compares with the service's newest
-[deployment version](/resources/service#runtime-and-deployment-versions).
-Services are submitted in reference order: a service whose environment
-[references](/resources/service#resolution) another declared service is
-registered after that service's deployment has settled, so the reference
-resolves to the version the same run declared. Services with no reference
-between them are registered together before the CLI waits for any of them.
-Services that reference each other in a cycle are registered together, and
-each resolves the others against their newest versions at that moment.
+Every service's image is uploaded before the platform changes anything. The CLI
+then sends the whole project in one request: every declared service and route,
+the others as they are, and the state it was compared with. The platform makes
+one deployment of it and carries out what differs from
+[what runs](/resources/service#runtime-and-deployment-versions). A service waits
+for the services its environment [references](/resources/service#resolution), so
+a reference resolves to the version the same run declared, and a route waits for
+its service. Services that reference each other in a cycle do not wait for each
+other. With `--destructive`, a service is deleted once the services and routes
+that refer to it have changed, and one that none refers to does not wait for a
+service that replaces it under another name. A deployment is not atomic: what is
+done stays done, and the platform tries again what cannot go on.
 
-When registration returns a task ID, the CLI reads that task every two seconds
-until it finishes, when the deployment
-[succeeds](/resources/service#runtime-and-deployment-versions) or a newer one
-supersedes it, or a five-minute observation deadline passes. When the first
-read fails, the report shows the accepted registration without an observed
-state, unless access is denied, which fails the command. A later read that
-fails always does, with the [code](/cli/output#errors-and-exit-codes) of its
-failure.
+When something else changes the project while the images are built, the CLI
+compares again, with the images it has, and names what else goes or stays. When
+`--destructive` deletes more by then, it asks again in a terminal. After the third
+change it exits `deploy_failed`.
 
-Failure, interruption or the observation deadline stops new local work and
-returns partial results: when a deployment does not settle, the services
-registered after it are not attempted. Deployments the platform accepted
-continue, each on its own. An interrupted or lost registration response leaves
-acceptance unconfirmed. A later deploy is a new, independent operation.
+A project carries out one deployment at a time. A newer one takes the place of
+the one under way and carries on what it had left, so deployments from several
+repositories can overlap. The CLI reads the deployment every two seconds until
+the changes of its own description are completed, whatever else the deployment
+still changes, or until five minutes pass in which no change completes. When a
+newer deployment takes its place, the CLI follows that one, and exits
+`deploy_failed` if it declares something else for a service or route still to
+change, or if another change to one of these ended the deployment. An
+interruption ends only the reading: the deployment goes on by itself, and
+`deployment show` says how far it is. When the answer to the request is lost,
+the CLI sends it again under the same key, so there is one deployment.
 
-After a release attempt, including a partial failure, the CLI writes a local
-record of image digests, submission outcomes and receipts under
-`~/.uniac/store`; `UNIAC_STORE_DIR` selects another directory.
-[Output](/cli/output#partial-observations-and-warnings) describes recording
-failures.
+A route whose domain the account does not have is deployed too, and the report
+names that domain with the commands that add it. Deployment waits on no
+hostname, and [reports](/cli/output#domains-routes-and-approvals) where each
+stands.
 
 ## Reading logs
 
@@ -311,25 +348,14 @@ CLI's terminal is in raw mode once its connection to the platform is open, so
 every key reaches the program, Ctrl-C included, and the terminal's size
 follows the CLI's window.
 
-## Reading and changing variables
+## Reading variables
 
 `env <service>` prints a service's
 [variables](/resources/service#environment-and-references) as declared: one
 `NAME=value` for each, in name order, with `${{…}}` references unresolved. It
 reads the service's newest version that is not `retiring`, which can be one
-whose deployment is in progress.
-
-`env set <service> NAME=value [NAME=value...]` adds or replaces variables, and
-`env unset <service> NAME [NAME...]` removes them. A value is everything after
-the first `=`, and can be empty. Either command makes
-[a new version](/resources/service#environment-and-references), with everything
-else as in the newest one, and follows it as `deploy` does, for up to five
-minutes. It builds and uploads no image and leaves `uniac.yaml` as it is. A
-change that leaves the variables as they are makes no version.
-
-When the service gets a newer version between the command's read and its
-change, the platform refuses the change and the command exits
-`deploy_failed`. Running it again starts from the newer version.
+whose deployment is in progress. A variable is changed in `uniac.yaml`, which
+the next `deploy` applies, or in the dashboard.
 
 ## Domains, routes and approvals
 
