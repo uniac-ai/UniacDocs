@@ -213,14 +213,11 @@ dashboard. Before a deployment, `uniac status` prints the public endpoints and
 the replica count that a service has, and `uniac env <service>` its variables.
 
 A new version starts a stateless service's new replicas beside the running ones,
-so for a while both versions run. A new replica is [`healthy`](#instances) once
-its process runs, and the running ones stop then, even while the application in
-the new ones is still starting, such as during a database migration in the start
-command. Every new replica runs that command. A singleton's previous replica
-stops first, and a singleton change that declares a volume not yet ready keeps
-it running until that volume is ready. A new version that runs what an earlier
-one does, the resolved values of its references included, keeps the replicas
-that the earlier one still has and starts only the ones it lacks.
+which stop once the new processes run, even before the application answers. A
+singleton's previous replica stops first, but not before a volume that the new
+version declares is ready. A new version that runs what an earlier one does, the
+resolved values of its references included, keeps the replicas that the earlier
+one still has and starts only the ones it lacks.
 
 A deployment succeeds once as many of its instances are `healthy` as its
 replica count and the containers it replaces or drops are removed. Until then
