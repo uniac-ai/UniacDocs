@@ -122,11 +122,11 @@ domain the account's own DNS runs has its records at that provider.
 | `value` | An `MX` or `CNAME` record's hostname, or a `TXT` record's text, at most 255 characters. |
 | `priority` | An `MX` record's priority, 0 to 65535. |
 
-A record never takes a hostname a route serves. A `CNAME` shares its name
-with no other record. A DKIM key longer than 255 characters, such as a
-2048-bit key, is set as the `CNAME` the mail provider offers for it, such as
-`selector1._domainkey` pointing to the provider's key. Each record has a TTL
-of 300 seconds, and a domain has at most 20 records.
+A route can serve the domain itself beside its `MX` and `TXT` records. A
+`CNAME` shares its name with no other record. A DKIM key longer than 255
+characters, such as a 2048-bit key, is set as the `CNAME` the mail provider
+offers for it, such as `selector1._domainkey` pointing to the provider's key.
+Each record has a TTL of 300 seconds, and a domain has at most 20 records.
 
 | Record phase | Meaning |
 |---|---|
