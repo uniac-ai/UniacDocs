@@ -80,7 +80,7 @@ newest.
 
 ## Plan output
 
-The text starts with what a deployment to the linked project would do, and what
+The text starts with what a deployment to the project would do, and what
 `--destructive` would delete besides:
 
 ```text
@@ -149,12 +149,12 @@ start-command fields whether or not `--full` is supplied.
 
 ## Deployment record
 
-The root line names the local project. Its children report `plan`, `link`,
+The root line names the local project. Its children report `plan`, `project`,
 `compare` with the number of services and routes not in `uniac.yaml`, `build`,
 `push <service>` for each service, `create` with the deployment's id,
 `deployment`, and `services`, which reads what is running. They include the
-digest of the generated description, project slug, image count and pushed image
-digests when available. Displayed digests are shortened.
+digest of the generated description, project name and slug, image count and
+pushed image digests when available. Displayed digests are shortened.
 
 `✓` marks completion, `✗` marks failure, and `…` marks what was still under way
 when the command ended. On failure, the root line carries
@@ -204,7 +204,7 @@ storage state in [Volume states](/resources/volume#states).
 
 | Row | Representation |
 |---|---|
-| `project` | The linked project's name; deployment falls back to its slug. |
+| `project` | The project's name; deployment falls back to its slug. |
 | `platform` | The platform API origin, shown only when it differs from production. |
 | `root` | The resolved local project directory, included in deployment reports. |
 | `service` | A service name, followed by `v<N>`, its newest version, when one was read. |
@@ -644,7 +644,7 @@ quoted here starts there with `uniac exec: `:
 | 125 | `-t requires a terminal on standard input` | Nothing is sent. |
 | 125 | `the command is over 512 bytes, the most a terminal takes` | Nothing is sent. |
 | 125 | The usage | Any other invalid invocation. Nothing is sent. |
-| 125 | An [error block](#errors-and-exit-codes), without `retryable` | Any other failure of the CLI or the platform, such as a project that is not linked, a rejected credential, no instance chosen, a refused exec or terminal, or a stream that ended before the command's outcome. |
+| 125 | An [error block](#errors-and-exit-codes), without `retryable` | Any other failure of the CLI or the platform, such as a project that is not there, a rejected credential, no instance chosen, a refused exec or terminal, or a stream that ended before the command's outcome. |
 | 130 | Nothing | The CLI received SIGINT, as from Ctrl-C without `-it`, or SIGTERM. The platform stops the command's own process. |
 
 When the platform did not observe the exit status of a command that it stopped
@@ -680,7 +680,7 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 0 | — | The command succeeded. |
 | 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` that breaks its format included; a delete with neither `--silent` nor a terminal; or a typed name that does not match. Nothing is deployed or deleted, and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, or HTTP 401 from the platform or project API. |
-| 4 | `not_linked` | No binding, a project that is absent or does not match the binding, a `UNIAC_PROJECT_URL` that names no project on the account, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
+| 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
@@ -690,10 +690,10 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
-usage month that does not exist, a new API token that is past the account's
-100 or whose name is malformed or already in use, a project that `project delete` or `usage --project` does
-not find, an `--instance` that matches no instance or several, a volume a service is bound to, a domain the account holds or is
-buying, an operation the platform does not serve, HTTP 403, and any other
+usage month that does not exist, a new API token that is past the account's 100
+or whose name is malformed or already in use, an `--instance` that matches no
+instance or several, a volume a service is bound to, a domain the account holds
+or is buying, an operation the platform does not serve, HTTP 403, and any other
 refused API read, HTTP 500 included.
 
 An upload by a CLI release earlier than 0.3.43 is a push failure whose message
