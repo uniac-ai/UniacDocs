@@ -212,8 +212,8 @@ build-source paths on disk, composed volume names, and
 [environment references](/resources/service#resolution). At least one service is
 required to produce a deployable description.
 
-Against the linked project, `plan` and `deploy` check that a service keeps its
-type, and that [each route's service](/resources/domain#routes) is there.
+Against the project they act on, `plan` and `deploy` check that a service keeps
+its type, and that [each route's service](/resources/domain#routes) is there.
 
 When the description is deployed, the platform rejects a service's
 [size](/resources/service#size) outside its range, and a project of more than

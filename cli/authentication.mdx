@@ -97,7 +97,7 @@ otherwise the stored session for the platform it addresses:
 | Commands | Platform |
 |---|---|
 | `deploy`, `status`, `logs`, `exec`, `env`, `route`, `deployment`, `plan`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
-| `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval`, `token` and `auth token`, and `plan` for an unlinked project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
+| The same commands on a project that `--project` or `UNIAC_PROJECT_URL` [names](/cli/overview#project-selection), `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval`, `token` and `auth token`, and `plan` for an unlinked project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
 
 `UNIAC_ACCESS_TOKEN` holds an API token, or a login's token as
 `uniac auth token` prints it, and is used as given. A stored token is usable
