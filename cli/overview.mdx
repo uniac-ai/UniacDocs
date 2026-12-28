@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.58.
+This reference describes release 0.3.59.
 
 ## Invocation
 
@@ -25,8 +25,11 @@ its exit code.
 | `uniac deploy [--destructive] [--yes] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare. |
 | `uniac status [--project <name>] [--dir <path>] [service]` | Read a project's state, or one named service. |
 | `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--project <name>] [--dir <path>]` | Print what a service's instances write. |
-| `uniac exec <service> [--instance <id>] [-i] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run one command in an instance of a service. |
-| `uniac exec -it <service> [--instance <id>] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal in an instance of a service. |
+| `uniac ssh [-t] [-L <forward>] [-N] [--instance <id>] [--project <name>] [--dir <path>] <service> [--] [<command> [<arg>...]]` | Open a [shell](#shells-commands-and-ports) in an instance of a service, run one command there, or lead ports of this machine to it. |
+| `uniac ssh [-t] [-L <forward>] [-N] <key> [--] [<command> [<arg>...]]` | The same in the instance with that key. |
+| `uniac ssh --config` | Set up [`ssh`, `scp` and `sftp`](#ssh-scp-and-sftp) on this machine to reach instances. |
+| `uniac exec <service> [--instance <id>] [-i] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run one command of at most [120 seconds](/resources/service#exec) in an instance of a service. |
+| `uniac exec -it <service> [--instance <id>] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal, for at most [an hour](/resources/service#terminal), in an instance of a service. |
 | `uniac env <service> [--project <name>] [--dir <path>]` | Print a service's variables. |
 | `uniac service delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a service from the project. |
 | `uniac volume delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a volume and its data from the project. |
@@ -72,7 +75,7 @@ package.
 ## Local project ownership
 
 The commands that work on a local project find it from their starting
-directory: `plan`, `deploy`, `link`, `status`, `logs`, `exec`, `env`, the
+directory: `plan`, `deploy`, `link`, `status`, `logs`, `ssh`, `exec`, `env`, the
 `route` and `deployment` commands, `service delete` and `volume delete`. A
 containing [workspace](/composition/yaml#workspaces-and-packages) owns its included
 packages, so starting from a member or its subdirectory selects the same
@@ -124,8 +127,8 @@ operations; remote services stay where they are. Each operation captures its
 destination when it starts, so a concurrent relink applies to later
 operations.
 
-The commands that act on a project (`deploy`, `status`, `logs`, `exec`, `env`,
-`plan`, the `route` and `deployment` commands, `service delete` and
+The commands that act on a project (`deploy`, `status`, `logs`, `ssh`, `exec`,
+`env`, `plan`, the `route` and `deployment` commands, `service delete` and
 `volume delete`) take it from the first of these that is set:
 
 1. `--project <name>`
@@ -160,12 +163,12 @@ the checkout: a step before this one writes the whole file from a secret of the
 repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.58 deploy --project my-app
+- run: npx -y @uniac/cli@0.3.59 deploy --project my-app
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.58`, each run
+The step names the release of the CLI it runs. Without `@0.3.59`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -329,11 +332,70 @@ Each instance being read holds one open read. An account can hold 10 open
 reads and an instance 4; a read beyond either fails with `deploy_failed`,
 and its message names the limit it reached.
 
+## Shells, commands and ports
+
+`ssh <service>` opens a shell in a running instance of the service, over
+[SSH](/resources/service#ssh), whose limits apply. With a command after the
+service, it runs that instead, and exits with
+[its exit code](/cli/output#ssh-output):
+
+```sh
+uniac ssh api                                             # a shell
+uniac ssh api "ps aux | grep node"                        # a line for the image's shell
+uniac ssh db psql -U postgres -c "select 1"               # a program and its arguments
+uniac ssh db pg_dump -U postgres postgres > shop.sql      # its output, into a file here
+uniac ssh db psql -U postgres < fix.sql                   # its input, from a file here
+uniac ssh api "setsid ./import.sh > import.log 2>&1 &"    # goes on after the connection
+uniac ssh db -N -L 5433:localhost:5432                    # the database at localhost:5433 here
+```
+
+The command begins at the first word after the service that is no option, and
+`--` may stand before it. One argument is a line for the shell. Several arrive
+as they were written. PowerShell has no `<`, and before 7.4 its `>` changes a
+program's bytes: there, such a line runs as `cmd /c "…"`.
+
+| Option | Effect |
+|---|---|
+| `--instance <id>` | Takes one instance, named by its key or by a start of it that no other instance of the service shares. |
+| `-t` | Runs the command in a terminal. Without the option, it runs in one when the CLI's standard input and output both are terminals. |
+| `-L [<address>:]<port>:<host>:<port>` | Leads a port of this machine to one that the instance reaches: its own at the host `localhost`, or a service's at its name, as in `5433:db:5432`. The port here opens on `localhost`, or on the address that is given, with `*` for every address. Port 0 is a free one. The option can be repeated. |
+| `-N` | Runs no command: the ports stay until an interruption or the end of the connection. Without it, they stay for as long as the command. |
+
+Of several instances, `ssh` takes a running one of the newest version, a healthy
+one if there is one, and names it on stderr. An instance's whole key, as
+`uniac status` prints it, stands in for the service and needs no project. It is
+looked for on the platform that `UNIAC_PLATFORM_URL` selects.
+
+The command's standard input is the CLI's, and it takes all of it: in a loop
+that reads its own input, `< /dev/null` keeps that for the loop. In a terminal,
+the CLI's own is in raw mode, so every key reaches the program, Ctrl-C included,
+and the size follows the window. A lost connection is noticed within 3 minutes,
+and ends `ssh`.
+
+### ssh, scp and sftp
+
+`ssh --config` sets up OpenSSH's `ssh`, `scp` and `sftp`, and what builds on
+them, to reach an instance by its whole key:
+
+```sh
+scp 5b1e0f8c-2a7d-4c19-9e64-1f0b7c3d8a52@ssh.uniac.ai:/data/shop.dump .
+```
+
+It writes files in `~/.uniac/ssh` and one line at the top of `~/.ssh/config`,
+`Include ~/.uniac/ssh/*.config`. OpenSSH then starts `uniac` for each
+connection, which signs in as its other commands do. The files name `uniac` by
+its path, so `ssh --config` runs again after that has changed. OpenSSH reads the
+home folder that the system has for the account: where `HOME` names another
+one, as in some containers, both need `HOME` to be that folder.
+
+A deployment that replaces the instance ends its key, and the new instance has
+another. `rsync` works too where the image has it.
+
 ## Running a command
 
-`exec <service> -- <command> [<arg>...]` runs one command in a running
-instance of the service, as an [exec](/resources/service#exec), whose limits
-apply. Everything after `--` is the command's argument list, with no shell
+`exec <service> -- <command> [<arg>...]` runs one command of at most 120 seconds
+in a running instance of the service, as an [exec](/resources/service#exec),
+whose limits apply. Everything after `--` is the command's argument list, with no shell
 added; `-- sh -c '<script>'` runs a shell the image has. An argument must be
 valid UTF-8.
 
