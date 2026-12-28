@@ -328,8 +328,9 @@ address that the browser asked for, its path and query included, to Uniac's
 sign-in provider.
 
 A program sends a token of its own as the cookie `__Host-uniac-access`.
-`uniac route token <name>` makes one, which also opens one hostname for 12
-hours. Whoever has a token is let in. Signing out of Uniac leaves it valid, and
+`uniac route token <name>` makes one, which also opens one hostname. It lasts
+12 hours, or as `--expires` says, such as `1h` or `7d`, at most 30 days.
+Whoever has a token is let in. Signing out of Uniac leaves it valid, and
 deleting the route ends every token made for it.
 
 The token stays at the edge: the service receives its own cookies and the

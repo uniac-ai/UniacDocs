@@ -83,7 +83,10 @@ reaches its end instead, a log that it has open ends with it, and a terminal
 can last a while longer.
 
 A token can create and delete tokens too. Those it created stay when it is
-deleted, and `list` shows which they are.
+deleted, and `list` shows which they are. A token that it made with
+`uniac route token` for a [private address](/resources/domain#private-addresses)
+isn't in the list and works until its own end. Deleting the route ends it
+sooner.
 
 The dashboard's **API tokens** page,
 [`https://uniac.ai/settings/api-tokens`](https://uniac.ai/settings/api-tokens),
