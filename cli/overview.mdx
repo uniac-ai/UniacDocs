@@ -366,6 +366,11 @@ program's bytes: there, such a line runs as `cmd /c "…"`.
 | `-L [<address>:]<port>:<host>:<port>` | Leads a port of this machine to one that the instance reaches: its own at the host `localhost`, or a service's at its name, as in `5433:db:5432`. The port here opens on `localhost`, or on the address that is given, with `*` for every address. Port 0 is a free one. The option can be repeated. |
 | `-N` | Runs no command: the ports stay until an interruption or the end of the connection. Without it, they stay for as long as the command. |
 
+While a port is open, every program on this machine can use it, another user's
+too. On `*` or an address of its network, so can every computer that reaches it.
+The official Postgres image asks for no password from its own `localhost`, so a
+port that leads there needs none either.
+
 Of several instances, `ssh` takes a running one of the newest version, a healthy
 one if there is one, and names it on stderr. An instance's whole key, as
 `uniac status` prints it, stands in for the service and needs no project. It is
