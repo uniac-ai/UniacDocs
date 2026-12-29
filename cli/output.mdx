@@ -18,6 +18,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `token list` | The report. | Error blocks. |
 | `route token` | The token alone. | Which address it opens and until when, or an error block. |
 | `logs` | Instance output. | Notices and error blocks. |
+| `ssh` | Its command's stdout; with `--config`, what it set up. | Its command's stderr, the instance it took where there are several, the ports it listens on, and why it failed. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
 | Others | Results. | Errors. |
@@ -40,8 +41,8 @@ This version of the Uniac CLI (<version>) is deprecated. Update it with npm inst
 
 `<version>` is the running version and `<minimum>` the lowest version the
 platform supports; when the platform names no minimum, the first sentence ends
-at `npm install -g @uniac/cli.` Every command but `exec` can write it, since the
-output of `exec` is the remote command's own. In a GitHub Actions job the line
+at `npm install -g @uniac/cli.` Every command but `ssh` and `exec` can write it,
+since their output is the remote command's own. In a GitHub Actions job the line
 begins with `::warning::`, and GitHub shows it on the run's page. The line is a
 warning: the command runs as it would without it, with the same stdout and exit
 code, whether it succeeds or fails.
@@ -58,7 +59,7 @@ Refused for now (limit account_changes): trying again in 3s, as the platform ask
 ```
 
 The parentheses name the limit, when the platform does. Every command that
-contacts a platform can write the line, `exec` included.
+contacts a platform can write the line, `ssh` and `exec` included.
 
 The command reports the refusal at once when it gives no time, when the wait
 would pass the minute, and when the limit is on what is open at once, such as
@@ -80,7 +81,7 @@ newest.
 
 ## Plan output
 
-The text starts with what a deployment to the linked project would do, and what
+The text starts with what a deployment to the project would do, and what
 `--destructive` would delete besides:
 
 ```text
@@ -149,12 +150,12 @@ start-command fields whether or not `--full` is supplied.
 
 ## Deployment record
 
-The root line names the local project. Its children report `plan`, `link`,
+The root line names the local project. Its children report `plan`, `project`,
 `compare` with the number of services and routes not in `uniac.yaml`, `build`,
 `push <service>` for each service, `create` with the deployment's id,
 `deployment`, and `services`, which reads what is running. They include the
-digest of the generated description, project slug, image count and pushed image
-digests when available. Displayed digests are shortened.
+digest of the generated description, project name and slug, image count and
+pushed image digests when available. Displayed digests are shortened.
 
 `✓` marks completion, `✗` marks failure, and `…` marks what was still under way
 when the command ended. On failure, the root line carries
@@ -204,7 +205,7 @@ storage state in [Volume states](/resources/volume#states).
 
 | Row | Representation |
 |---|---|
-| `project` | The linked project's name; deployment falls back to its slug. |
+| `project` | The project's name; deployment falls back to its slug. |
 | `platform` | The platform API origin, shown only when it differs from production. |
 | `root` | The resolved local project directory, included in deployment reports. |
 | `service` | A service name, followed by `v<N>`, its newest version, when one was read. |
@@ -615,6 +616,26 @@ goes to stderr and the other instances' output continues; the command exits
 with the first failed instance's code, in key order. An interruption ends the
 command, which exits 0 unless an instance's read had already failed.
 
+## SSH output
+
+`ssh` writes its command's output byte for byte, stdout on stdout and stderr on
+stderr. In a terminal, both arrive on stdout. It exits as OpenSSH's `ssh` does:
+
+| Exit | Condition |
+|---|---|
+| The command's | It ended by itself. Signal n gives 128 + n. |
+| 126 | The program is not executable. |
+| 127 | The program was not found. |
+| 130 | The CLI received SIGINT, as from Ctrl-C without a terminal, or SIGTERM. The command is stopped too. |
+| 255 | The CLI or the platform failed, or the connection ended before the command. One sentence on stderr says why. |
+
+A command can exit with the same codes. After a connection that was lost, it
+may have run in part or whole.
+
+A service with several instances gives the line `instance 5b1e0f8c of api, one
+of 2`, with the instance's [short form](#log-output), and each forwarded port
+the line `Listening on localhost:5433, which leads to db:5432` once it is open.
+
 ## Exec output
 
 `exec` writes its command's output byte for byte as the platform sends it,
@@ -644,7 +665,7 @@ quoted here starts there with `uniac exec: `:
 | 125 | `-t requires a terminal on standard input` | Nothing is sent. |
 | 125 | `the command is over 512 bytes, the most a terminal takes` | Nothing is sent. |
 | 125 | The usage | Any other invalid invocation. Nothing is sent. |
-| 125 | An [error block](#errors-and-exit-codes), without `retryable` | Any other failure of the CLI or the platform, such as a project that is not linked, a rejected credential, no instance chosen, a refused exec or terminal, or a stream that ended before the command's outcome. |
+| 125 | An [error block](#errors-and-exit-codes), without `retryable` | Any other failure of the CLI or the platform, such as a project that is not there, a rejected credential, no instance chosen, a refused exec or terminal, or a stream that ended before the command's outcome. |
 | 130 | Nothing | The CLI received SIGINT, as from Ctrl-C without `-it`, or SIGTERM. The platform stops the command's own process. |
 
 When the platform did not observe the exit status of a command that it stopped
@@ -680,7 +701,7 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 0 | — | The command succeeded. |
 | 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` that breaks its format included; a delete with neither `--silent` nor a terminal; or a typed name that does not match. Nothing is deployed or deleted, and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, or HTTP 401 from the platform or project API. |
-| 4 | `not_linked` | No binding, a project that is absent or does not match the binding, a `UNIAC_PROJECT_URL` that names no project on the account, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
+| 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
@@ -690,10 +711,10 @@ and the `domain`, `route`, `deployment`, `approval` and `token` commands:
 | 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
-usage month that does not exist, a new API token that is past the account's
-100 or whose name is malformed or already in use, a project that `project delete` or `usage --project` does
-not find, an `--instance` that matches no instance or several, a volume a service is bound to, a domain the account holds or is
-buying, an operation the platform does not serve, HTTP 403, and any other
+usage month that does not exist, a new API token that is past the account's 100
+or whose name is malformed or already in use, an `--instance` that matches no
+instance or several, a volume a service is bound to, a domain the account holds
+or is buying, an operation the platform does not serve, HTTP 403, and any other
 refused API read, HTTP 500 included.
 
 An upload by a CLI release earlier than 0.3.43 is a push failure whose message
@@ -701,6 +722,7 @@ carries a 404 from the project's address, such as
 `…/v2/web/blobs/uploads/: 404 Not Found`. Its report says `retryable`, and the
 upload succeeds once `npm install -g @uniac/cli` has updated the CLI.
 
+`ssh` exits with [codes of its own](#ssh-output) and prints none of these.
 `exec` prints these codes in its error blocks and exits with
 [codes of its own](#exec-output). There, `deploy_failed` is a refusal by the
 platform or an instance that `exec` cannot choose, and `unreachable` a platform

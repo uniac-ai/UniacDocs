@@ -340,15 +340,50 @@ replicas or the service's deletion removes it. When the
 platform moves an instance to another node, or places it again after its
 container kept failing, the instance's runs start over.
 
+### SSH
+
+An SSH connection to a running instance carries shells, commands, copies of
+files and connections to ports. The image needs no SSH server for it, and the
+service no public port. A program that it starts runs as the container's own
+process: the image's user, the instance's environment and the image's working
+directory, with the container's capabilities, no-new-privileges, seccomp and
+AppArmor. Its CPU, memory and processes count against the instance's
+[size](#size), so a program that exhausts memory can stop the instance's own
+process.
+
+| Value | Specification |
+|---|---|
+| Shell | `bash` where the image has it, and `sh` otherwise. |
+| Command | One line of at most 64 KiB, which the image's `/bin/sh` runs. In an image without a shell, the line's program is started directly. |
+| Input and output | Of any size. The slower side sets the pace. |
+| Files | `scp` and `sftp`, with nothing in the image. |
+| Ports | The instance's own, at the host `localhost`, and those of its project's services, at the service's name. |
+| Lifetime | 24 hours for a connection. |
+| Idle limit | 1 hour without traffic. A command that runs without a terminal keeps its connection open. |
+| Open at once | Per account: 32 connections, 16 programs and 64 connections to ports. One more is refused. |
+| Speed | 100 Mbit/s per account, both directions together. |
+
+A program starts while the instance's container is running, whether or not it
+passes its health check, and ends with its exit status, 128 + n for one ended by
+signal n.
+
+A connection ends at either limit, as soon as its instance begins to stop, and
+when it is lost, including through the platform's own updates. What still runs
+on it is stopped: a program in a terminal receives SIGHUP, one without a
+terminal SIGTERM, and both SIGKILL 5 seconds later. The processes it started are
+stopped with it, except in a session of their own, as `tmux` and `setsid` start
+one: these keep running in the container, for a later connection to look at.
+
+The platform records for its operators who opened a connection and from which
+address, what ran on it, how much data went through it, and how that ended: of a
+command its program and how many arguments follow it, where the line is that
+plain, and of a port its host and number. Input and output are not recorded.
+
 ### Exec
 
 An exec runs one command in a running instance's container and returns the
-command's output and outcome. The command runs as the container's own
-process: the image's user, the instance's environment and the image's working
-directory, with the container's capabilities, no-new-privileges, seccomp and
-AppArmor, and without a terminal. Its CPU, memory and processes count against
-the instance's [size](#size), so a command that exhausts memory can stop the
-instance's own process.
+command's output and outcome. The command runs as a program over [SSH](#ssh)
+does, without a terminal.
 
 | Value | Specification |
 |---|---|

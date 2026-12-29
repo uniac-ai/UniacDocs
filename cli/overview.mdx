@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.57.
+This reference describes release 0.3.59.
 
 ## Invocation
 
@@ -18,18 +18,21 @@ its exit code.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--dir <path>]` | Show what a deployment would change, and preview every service and route in the owning project. |
+| `uniac plan [--json] [--full] [--project <name>] [--dir <path>]` | Show what a deployment would change, and preview every service and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac project list` | Print the account's projects, and which one the directory is linked to. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
-| `uniac deploy [--destructive] [--yes] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare. |
-| `uniac status [--dir <path>] [service]` | Read a linked project's state, or one named service. |
-| `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--dir <path>]` | Print what a service's instances write. |
-| `uniac exec <service> [--instance <id>] [-i] [--dir <path>] -- <command> [<arg>...]` | Run one command in an instance of a service. |
-| `uniac exec -it <service> [--instance <id>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal in an instance of a service. |
-| `uniac env <service> [--dir <path>]` | Print a service's variables. |
-| `uniac service delete <name> [--dir <path>] [--silent]` | Delete a service from the linked project. |
-| `uniac volume delete <name> [--dir <path>] [--silent]` | Delete a volume and its data from the linked project. |
+| `uniac deploy [--destructive] [--yes] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare. |
+| `uniac status [--project <name>] [--dir <path>] [service]` | Read a project's state, or one named service. |
+| `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--project <name>] [--dir <path>]` | Print what a service's instances write. |
+| `uniac ssh [-t] [-L <forward>] [-N] [--instance <id>] [--project <name>] [--dir <path>] <service> [--] [<command> [<arg>...]]` | Open a [shell](#shells-commands-and-ports) in an instance of a service, run one command there, or lead ports of this machine to it. |
+| `uniac ssh [-t] [-L <forward>] [-N] <key> [--] [<command> [<arg>...]]` | The same in the instance with that key. |
+| `uniac ssh --config` | Set up [`ssh`, `scp` and `sftp`](#ssh-scp-and-sftp) on this machine to reach instances. |
+| `uniac exec <service> [--instance <id>] [-i] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run one command of at most [120 seconds](/resources/service#exec) in an instance of a service. |
+| `uniac exec -it <service> [--instance <id>] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal, for at most [an hour](/resources/service#terminal), in an instance of a service. |
+| `uniac env <service> [--project <name>] [--dir <path>]` | Print a service's variables. |
+| `uniac service delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a service from the project. |
+| `uniac volume delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a volume and its data from the project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
 | `uniac usage [--month <YYYY-MM>] [--project <name>]` | Print what the account's usage cost in a month, by category, project and service, and the credit left. |
 | `uniac domain buy <name>` | Start the [purchase](/resources/domain#purchase) of a name through Uniac. |
@@ -44,12 +47,12 @@ its exit code.
 | `uniac domain records <name>` | Print a bought domain's DNS records. |
 | `uniac domain record-add <name> <type> <host> <value> [--priority <n>]` | Add a DNS record to a bought domain. |
 | `uniac domain record-remove <name> <id> [--silent]` | Remove a DNS record from a bought domain. |
-| `uniac route list [--dir <path>]` | Print the linked project's routes and whether each hostname is served. |
-| `uniac route purge <name> [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
-| `uniac route token <name> [--hostname <hostname>] [--expires <hours>h\|<days>d] [--dir <path>]` | Make a token that lets a program in to a [private](/resources/domain#private-addresses) hostname. |
-| `uniac route delete <name> [--dir <path>] [--silent]` | Delete a route from the linked project. |
-| `uniac deployment list [--dir <path>]` | Print the linked project's deployments, newest first. |
-| `uniac deployment show [<id>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
+| `uniac route list [--project <name>] [--dir <path>]` | Print the project's routes and whether each hostname is served. |
+| `uniac route purge <name> [--project <name>] [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
+| `uniac route token <name> [--hostname <hostname>] [--expires <hours>h\|<days>d] [--project <name>] [--dir <path>]` | Make a token that lets a program in to a [private](/resources/domain#private-addresses) hostname. |
+| `uniac route delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a route from the project. |
+| `uniac deployment list [--project <name>] [--dir <path>]` | Print the project's deployments, newest first. |
+| `uniac deployment show [<id>] [--project <name>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac token create <name> [--expires <days>d\|never]` | Create an [API token](/cli/authentication#api-tokens) and print it once. |
 | `uniac token list` | Print the account's API tokens and when each ends. |
@@ -72,7 +75,7 @@ package.
 ## Local project ownership
 
 The commands that work on a local project find it from their starting
-directory: `plan`, `deploy`, `link`, `status`, `logs`, `exec`, `env`, the
+directory: `plan`, `deploy`, `link`, `status`, `logs`, `ssh`, `exec`, `env`, the
 `route` and `deployment` commands, `service delete` and `volume delete`. A
 containing [workspace](/composition/yaml#workspaces-and-packages) owns its included
 packages, so starting from a member or its subdirectory selects the same
@@ -101,12 +104,12 @@ directory, on the platform that `UNIAC_PLATFORM_URL` selects.
 [Authentication](/cli/authentication) describes that selection and the
 credential each command uses.
 
-`link` resolves the local project first. An exact project slug or a uniquely
-matching name selects the project directly. Without an argument, `link` opens
-the project picker, whatever the number of projects, and several matching
-names open it too. The picker needs a terminal on standard input. The command
-fails when nothing matches, the account has no projects, or nobody picks one,
-as without a terminal.
+`link` resolves the local project first. A project's name, slug or gateway URL
+selects it directly. Without an argument, `link` opens the project picker,
+whatever the number of projects. The picker needs a terminal on standard input.
+The command fails when nothing matches, the text is one project's name and
+another one's slug, the account has no projects, or nobody picks one, as
+without a terminal.
 
 Linking writes or replaces `.uniac/deploy.json` at the owning project root:
 
@@ -124,39 +127,48 @@ operations; remote services stay where they are. Each operation captures its
 destination when it starts, so a concurrent relink applies to later
 operations.
 
-The commands that act on the linked project (`deploy`, `status`, `logs`,
-`exec`, `env`, `plan`, the `route` and `deployment` commands, `service delete`
-and `volume delete`) select it as follows:
+The commands that act on a project (`deploy`, `status`, `logs`, `ssh`, `exec`,
+`env`, `plan`, the `route` and `deployment` commands, `service delete` and
+`volume delete`) take it from the first of these that is set:
 
-- A nonempty `UNIAC_PROJECT_URL` names a project by its gateway URL or slug,
-  in place of the binding, and the platform origin comes from
-  `UNIAC_PLATFORM_URL`. The CLI finds that project in the account's project
-  listing on that platform and uses its name, slug and gateway; a value that
-  names no project on the account fails with `not_linked`.
-- Otherwise the binding supplies the project gateway and platform. A
-  conflicting explicit `UNIAC_PLATFORM_URL` fails before a network call. A
-  binding without `platform_url` uses the selected default platform; one
-  without `gateway_url` derives the gateway from its slug.
-- Without a binding or override, `deploy` in a terminal opens the project
-  picker and saves the selected binding. Without a terminal, or with `--yes`, it
-  links nothing and fails with `not_linked`; the others report that the project
-  is not linked.
+1. `--project <name>`
+2. a nonempty `UNIAC_PROJECT_URL`
+3. the binding
 
-`UNIAC_PROJECT_URL` and an [API token](/cli/authentication#api-tokens) in
+The first two name it by its name, its slug or its gateway URL, as `link`,
+`project delete` and `usage --project` do. The CLI looks for it among the
+account's projects, on the platform that `UNIAC_PLATFORM_URL` selects. One that
+the account does not have fails with `not_linked`, and so does a text that is
+one project's name and another one's slug. A named project needs no binding and
+leaves the one of the directory as it is, and only `deploy` and `plan` then need
+a `uniac.yaml`. In a directory that is bound to a project on another platform
+than the default one, naming the project to act on requires
+`UNIAC_PLATFORM_URL`, for `project delete` and `usage --project` too.
+
+The binding supplies the project gateway and platform. A conflicting explicit
+`UNIAC_PLATFORM_URL` fails before a network call. A binding without
+`platform_url` uses the selected default platform; one without `gateway_url`
+derives the gateway from its slug.
+
+With neither a name nor a binding, `deploy` in a terminal opens the project
+picker and saves the selected binding. Without a terminal, or with `--yes`, it
+links nothing and fails with `not_linked`; the others report that no project is
+named or linked.
+
+`--project` and an [API token](/cli/authentication#api-tokens) in
 `UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
 program runs without a person. This step of a GitHub Actions job deploys the
-checked-out project to the one whose slug is `a1b2c3`. A `uniac.yaml` with
-secrets isn't in the checkout: a step before this one writes the whole file
-from a secret of the repository.
+checked-out files to the project `my-app`. A `uniac.yaml` with secrets isn't in
+the checkout: a step before this one writes the whole file from a secret of the
+repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.57 deploy
+- run: npx -y @uniac/cli@0.3.59 deploy --project my-app
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
-    UNIAC_PROJECT_URL: "a1b2c3"
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.57`, each run
+The step names the release of the CLI it runs. Without `@0.3.59`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -167,15 +179,16 @@ with a newer release shows whether it reads the file before the step names it.
 its root and included packages.
 
 `plan` performs [description validation](/composition/yaml#validation) locally
-and needs no Docker. It then compares the description with what the linked
-project runs, and prints first what a deployment would change and lose, then
-what `deploy --destructive` would delete besides. It changes nothing. Without a
-credential, a link or an answer from the platform, `plan` says that it compared
-nothing, prints the preview alone and exits 0. A description that a deployment
-refuses for what the project runs, such as another type for a service, fails.
+and needs no Docker. It then compares the description with what the project
+runs, and prints first what a deployment would change and lose, then what
+`deploy --destructive` would delete besides. It changes nothing. Without a
+credential, a project or an answer from the platform, `plan` says that it
+compared nothing, prints the preview alone and exits 0. It fails when the named
+project is not there, and for a description that a deployment refuses for what
+the project runs, such as another type for a service.
 
-For a project with routes, `plan` reads the account's domains, on the linked
-project's platform or, without a link, with the platform and credentials of
+For a project with routes, `plan` reads the account's domains, on the project's
+platform or, without a project, with the platform and credentials of
 `project create`, and names each domain a route names that the account does not
 have; when it cannot read them, it says so and prints the rest. `--full` expands
 the text preview; `--json` returns the comparison and the generated description,
@@ -184,8 +197,8 @@ as [Plan output](/cli/output#plan-output) specifies.
 `plan` and `deploy` check each file's
 [version](/composition/yaml#file-version) before the rest of the file. A version
 they do not read is a description failure whose message names every such file
-and says what to change in each. The other commands need only the project's
-link, and work with a file of any version.
+and says what to change in each. The other commands need only the project, and
+work with a file of any version.
 
 `deploy` validates the description in the same way before authentication or
 remote activity. It additionally requires credentials for the target project's
@@ -193,9 +206,8 @@ platform, a reachable local Docker daemon for either `image:` or `build:`, and r
 0.3.43 or later of the CLI, whose image uploads the platform takes. An
 [earlier release's upload](/cli/output#errors-and-exit-codes) is a push
 failure. Before Docker or image work, deployment checks the credential with the
-platform. It looks up the project's slug and requires the returned name, slug
-and gateway to match the binding, or the project that `UNIAC_PROJECT_URL`
-names in the account-level project listing.
+platform. For a bound project it looks up the slug and requires the returned
+name, slug and gateway to match the binding.
 
 Deployment makes each service and route that the description declares what it
 states, and leaves every other one of the project as it is. It replaces the whole
@@ -206,7 +218,7 @@ data of the one it had, which stays. Before image work, the CLI names these on
 stderr, and what the description does not declare, and asks nothing:
 
 ```text
-This deploy takes away what uniac.yaml doesn't state:
+This deploy takes away from project my-app what uniac.yaml doesn't state:
   service api  loses public port 5432 (tcp)
 uniac.yaml doesn't state these, so they stay: service worker, route old-shop. `uniac deploy --destructive` would delete them.
 ```
@@ -224,7 +236,7 @@ Only a TCP address or a `uniac.app` hostname
 service is declared, and is named too. Volumes stay with their data:
 
 ```text
-This deploy deletes what uniac.yaml doesn't state:
+This deploy deletes from project my-app what uniac.yaml doesn't state:
   service worker  deleted, its volume worker.data is kept
   route old-shop  deleted, old.example.com, shop.example.com stop
   service api     loses public port 5432 (tcp)
@@ -320,11 +332,70 @@ Each instance being read holds one open read. An account can hold 10 open
 reads and an instance 4; a read beyond either fails with `deploy_failed`,
 and its message names the limit it reached.
 
+## Shells, commands and ports
+
+`ssh <service>` opens a shell in a running instance of the service, over
+[SSH](/resources/service#ssh), whose limits apply. With a command after the
+service, it runs that instead, and exits with
+[its exit code](/cli/output#ssh-output):
+
+```sh
+uniac ssh api                                             # a shell
+uniac ssh api "ps aux | grep node"                        # a line for the image's shell
+uniac ssh db psql -U postgres -c "select 1"               # a program and its arguments
+uniac ssh db pg_dump -U postgres postgres > shop.sql      # its output, into a file here
+uniac ssh db psql -U postgres < fix.sql                   # its input, from a file here
+uniac ssh api "setsid ./import.sh > import.log 2>&1 &"    # goes on after the connection
+uniac ssh db -N -L 5433:localhost:5432                    # the database at localhost:5433 here
+```
+
+The command begins at the first word after the service that is no option, and
+`--` may stand before it. One argument is a line for the shell. Several arrive
+as they were written. PowerShell has no `<`, and before 7.4 its `>` changes a
+program's bytes: there, such a line runs as `cmd /c "…"`.
+
+| Option | Effect |
+|---|---|
+| `--instance <id>` | Takes one instance, named by its key or by a start of it that no other instance of the service shares. |
+| `-t` | Runs the command in a terminal. Without the option, it runs in one when the CLI's standard input and output both are terminals. |
+| `-L [<address>:]<port>:<host>:<port>` | Leads a port of this machine to one that the instance reaches: its own at the host `localhost`, or a service's at its name, as in `5433:db:5432`. The port here opens on `localhost`, or on the address that is given, with `*` for every address. Port 0 is a free one. The option can be repeated. |
+| `-N` | Runs no command: the ports stay until an interruption or the end of the connection. Without it, they stay for as long as the command. |
+
+Of several instances, `ssh` takes a running one of the newest version, a healthy
+one if there is one, and names it on stderr. An instance's whole key, as
+`uniac status` prints it, stands in for the service and needs no project. It is
+looked for on the platform that `UNIAC_PLATFORM_URL` selects.
+
+The command's standard input is the CLI's, and it takes all of it: in a loop
+that reads its own input, `< /dev/null` keeps that for the loop. In a terminal,
+the CLI's own is in raw mode, so every key reaches the program, Ctrl-C included,
+and the size follows the window. A lost connection is noticed within 3 minutes,
+and ends `ssh`.
+
+### ssh, scp and sftp
+
+`ssh --config` sets up OpenSSH's `ssh`, `scp` and `sftp`, and what builds on
+them, to reach an instance by its whole key:
+
+```sh
+scp 5b1e0f8c-2a7d-4c19-9e64-1f0b7c3d8a52@ssh.uniac.ai:/data/shop.dump .
+```
+
+It writes files in `~/.uniac/ssh` and one line at the top of `~/.ssh/config`,
+`Include ~/.uniac/ssh/*.config`. OpenSSH then starts `uniac` for each
+connection, which signs in as its other commands do. The files name `uniac` by
+its path, so `ssh --config` runs again after that has changed. OpenSSH reads the
+home folder that the system has for the account: where `HOME` names another
+one, as in some containers, both need `HOME` to be that folder.
+
+A deployment that replaces the instance ends its key, and the new instance has
+another. `rsync` works too where the image has it.
+
 ## Running a command
 
-`exec <service> -- <command> [<arg>...]` runs one command in a running
-instance of the service, as an [exec](/resources/service#exec), whose limits
-apply. Everything after `--` is the command's argument list, with no shell
+`exec <service> -- <command> [<arg>...]` runs one command of at most 120 seconds
+in a running instance of the service, as an [exec](/resources/service#exec),
+whose limits apply. Everything after `--` is the command's argument list, with no shell
 added; `-- sh -c '<script>'` runs a shell the image has. An argument must be
 valid UTF-8.
 
@@ -420,7 +491,7 @@ or a new deletion.
 `project delete` returns once the platform accepts the deletion. The platform
 then removes the project's contents, and `project create` accepts the name
 again once it has. A repeated `project delete` finds no project of that name
-and exits `deploy_failed`. A directory linked to the deleted project keeps its
+and exits `not_linked`. A directory linked to the deleted project keeps its
 binding, and the commands that act on it exit `not_linked` until `link`
 selects another project.
 
