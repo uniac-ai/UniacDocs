@@ -493,11 +493,12 @@ declaration's `public_ports`.
 
 The project's **Logs** page, beside its graph, shows a service's
 [logs](#logs) for one instance or all of them: **Follow** adds output as it
-is written, and **Previous run** shows the run before the current one. A
-service's **Console** opens a [terminal](#terminal) in an instance, running
-`bash` where the image has it and `sh` otherwise. A terminal lasts while the
-service's window stays open; choosing another instance ends it and opens one
-there. After a terminal ends, **New terminal** opens another.
+is written, and **Previous run** shows the run before the current one.
+
+An instance's **Console** opens a shell in it over [SSH](#ssh), as one connection
+and one program within the limits there. Leaving the Console ends the shell. When
+it ends otherwise, the Console shows when and why, and **New terminal** opens
+another.
 
 **Delete service** deletes the service, confirmed by typing its name.
 Deleting a service stops its replicas and removes its versions, images and
