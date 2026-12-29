@@ -1,34 +1,35 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "maple",
+  "theme": "aspen",
+  "version": 2,
   "name": "Uniac",
   "description": "Documentation for Uniac, the cloud platform for AI agents to build and run web apps, websites, agents and databases: uniac.yaml, services, volumes, the CLI and agent setup.",
   "colors": {
-    "primary": "#0A0A0A",
-    "light": "#FAFAFA",
-    "dark": "#171717"
+    "primary": "#000000",
+    "light": "#EDEDED",
+    "dark": "#000000"
   },
   "fonts": {
     "heading": {
       "family": "Space Grotesk",
-      "weight": 700
+      "weight": 600
     },
     "body": {
-      "family": "Space Grotesk",
+      "family": "Inter",
       "weight": 400
     }
   },
   "background": {
     "color": {
-      "light": "#FAF6EF",
-      "dark": "#0A0A0A"
+      "light": "#FAFAFA",
+      "dark": "#0F0F0F"
     }
   },
   "appearance": {
     "default": "light",
     "strict": false
   },
-  "favicon": "/favicon.png",
+  "favicon": "/favicon.svg",
   "navigation": {
     "groups": [
       {
@@ -66,16 +67,7 @@
           "quickstart"
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Dashboard",
-          "href": "https://uniac.ai",
-          "icon": "gauge"
-        }
-      ]
-    }
+    ]
   },
   "redirects": [
     { "source": "/concepts/model", "destination": "/" },
@@ -83,8 +75,8 @@
     { "source": "/cli/exit-codes", "destination": "/cli/output" }
   ],
   "logo": {
-    "light": "/logo/light.png",
-    "dark": "/logo/dark.png"
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
   },
   "navbar": {
     "links": [
