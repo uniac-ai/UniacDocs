@@ -7,8 +7,8 @@ repository's `main`. Every public product fact is written here, once.
 ## Edit
 
 The `.mdx` files are the pages; `docs.json` holds navigation and theme;
-`custom.css`, `logo/` and `favicon.png` are the visual skin. Preview and
-check locally (Mintlify's CLI needs Node 20.17+):
+`custom.css`, `fonts/`, `logo/` and `favicon.svg` are the visual skin. Preview
+and check locally (Mintlify's CLI needs Node 20.17+):
 
 ```sh
 npm install -g mint
