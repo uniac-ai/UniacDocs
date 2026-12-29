@@ -355,7 +355,7 @@ process.
 | Shell | `bash` where the image has it, and `sh` otherwise. |
 | Command | One line of at most 64 KiB, which the image's `/bin/sh` runs. In an image without a shell, the line's program is started directly. |
 | Input and output | Of any size. The slower side sets the pace. |
-| Files | `scp` and `sftp`, with nothing in the image. |
+| Files | `scp` and `sftp`, with nothing in the image. The `scp` of an OpenSSH client older than 9.0 needs `scp` there. |
 | Ports | The instance's own, at the host `localhost`, and those of its project's services, at the service's name. |
 | Lifetime | 24 hours for a connection. |
 | Idle limit | 1 hour without traffic. A command that runs without a terminal keeps its connection open. |
@@ -369,9 +369,10 @@ signal n.
 A connection ends at either limit, as soon as its instance begins to stop, and
 when it is lost, including through the platform's own updates. What still runs
 on it is stopped: a program in a terminal receives SIGHUP, one without a
-terminal SIGTERM, and both SIGKILL 5 seconds later. The processes it started are
-stopped with it, except in a session of their own, as `tmux` and `setsid` start
-one: these keep running in the container, for a later connection to look at.
+terminal SIGTERM, and both SIGKILL 5 seconds later. Without a terminal, the
+processes it started are stopped with it. A process in a session of its own, as
+`tmux` and `setsid` start one, keeps running in the container, for a later
+connection to look at. In a terminal, so does one behind `nohup`.
 
 The platform records for its operators who opened a connection and from which
 address, what ran on it, how much data went through it, and how that ended: of a
