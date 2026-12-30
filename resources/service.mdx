@@ -437,10 +437,10 @@ memory can stop the instance's own process.
 | Input and output | Of any size. The slower side sets the pace. |
 | Files | `scp` and `sftp`, with nothing in the image. The `scp` of an OpenSSH client older than 9.0 needs `scp` there. |
 | Ports | The instance's own, at the host `localhost`, and those of its project's services, at the service's name. |
-| Lifetime | 24 hours for a connection. |
-| Idle limit | 1 hour without traffic. A command that runs without a terminal keeps its connection open. |
-| Open at once | Per account: 32 connections, 16 programs and 64 connections to ports. One more is refused. |
-| Speed | 100 Mbit/s per account, both directions together. |
+| Lifetime | As long as `uniac` renews its sign-in, which it does by itself every half hour. 90 minutes without that end it. A Console ends after 24 hours. |
+| Idle limit | None while there is room. Once an account has used its share, its connections without traffic for 1 hour end, and for 24 hours where a command runs without a terminal. |
+| Open at once | The accounts share the room there is. When an account's share is used up, one more is refused. |
+| Speed | Accounts that use it at the same time share it, both directions together. |
 
 A program starts while the instance's container is running, whether or not it
 passes its health check, and ends with its exit status, 128 + n for one ended by
@@ -577,9 +577,9 @@ The project's **Logs** page, beside its graph, shows a service's
 is written, and **Previous run** shows the run before the current one.
 
 An instance's **Console** opens a shell in it over [SSH](#ssh), as one connection
-and one program within the limits there, such as 1 hour without traffic. Leaving
-the Console ends the shell. When it ends otherwise, the Console shows when and
-why, and **New terminal** opens another.
+and one program within the limits there. Leaving the Console ends the shell. When
+it ends otherwise, the Console shows when and why, and **New terminal** opens
+another.
 
 **Delete service** deletes the service, confirmed by typing its name.
 Deleting a service stops its replicas and removes its versions, images and
