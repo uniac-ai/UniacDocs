@@ -57,7 +57,8 @@ its exit code.
 | `uniac token create <name> [--expires <days>d\|never]` | Create an [API token](/cli/authentication#api-tokens) and print it once. |
 | `uniac token list` | Print the account's API tokens and when each ends. |
 | `uniac token delete <name-or-id> [--silent]` | Delete an API token. |
-| `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
+| `uniac whoami` | Print [who is signed in](/cli/authentication#who-is-signed-in), and until when. |
+| `uniac auth <login\|token\|logout>` | Manage [authentication](/cli/authentication). |
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
 `--version` and `-v` are aliases for `version`.
@@ -99,8 +100,8 @@ without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
 `project list` [prints](/cli/output#project-list-output) the name and slug of
 every project on the account, either of which `link` takes.
 
-`project create`, `project list`, `project delete`, `usage`, and the `domain`,
-`approval` and `token` commands act on the account: they work from any
+`project create`, `project list`, `project delete`, `usage`, `whoami`, and the
+`domain`, `approval` and `token` commands act on the account: they work from any
 directory, on the platform that `UNIAC_PLATFORM_URL` selects.
 [Authentication](/cli/authentication) describes that selection and the
 credential each command uses.

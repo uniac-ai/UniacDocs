@@ -13,7 +13,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
-| `usage`, `project list`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
+| `usage`, `project list`, `whoami`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `token create` | The token alone. | What was created and when it ends, or an error block. |
 | `token list` | The report. | Error blocks. |
 | `route token` | The token alone. | Which address it opens and until when, or an error block. |
@@ -468,6 +468,27 @@ token      nightly
 
 An account without tokens prints `This account has no API tokens.`
 
+## Whoami output
+
+`whoami` prints who is signed in, then where the credential is and when it
+ends. A login on the machine, and an API token:
+
+```text
+ada@example.com
+  by the login on this computer
+  until 2027-01-02T09:00:00Z
+```
+
+```text
+API token ci
+  from UNIAC_ACCESS_TOKEN
+  until 2027-03-21T09:00:02Z
+```
+
+When the platform differs from production, `on <platform-url>` comes before the
+end. An API token without an end is valid `until it is deleted`. `auth login`
+prints the same lines after `Login succeeded.`
+
 ## Deletion output
 
 A successful `service delete` prints its first line below, and the second for
@@ -694,7 +715,8 @@ may succeed without changes; error messages are explanatory prose.
 
 The following exit codes apply to `deploy`, `status`, `logs`, `env`,
 `service delete`, `volume delete`, `project list`, `project delete`, `usage`,
-and the `domain`, `route`, `deployment`, `approval` and `token` commands:
+`whoami`, `auth token`, and the `domain`, `route`, `deployment`, `approval` and
+`token` commands:
 
 | Exit | Code | Condition |
 |---|---|---|

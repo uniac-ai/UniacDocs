@@ -32,10 +32,11 @@ sign-in website is `uniac.ai`. Another platform takes its sign-in website from
 `login` checks the returned token with the platform, which accepts only tokens
 from its own sign-in website. When the platform rejects it, login fails and the
 stored session is unchanged. Otherwise login stores the token in
-`~/.uniac/auth.json`, with file permissions `0600`, and reports whether the
-platform accepted it or gave no answer. There is one stored session per
-platform; signing in replaces that platform's session and preserves the
-others.
+`~/.uniac/auth.json`, with file permissions `0600`, and prints
+[who is signed in](#who-is-signed-in). A line on stderr says so when the
+platform gave no answer, and when `UNIAC_ACCESS_TOKEN` is set, which comes
+before the login. There is one stored session per platform; signing in replaces
+that platform's session and preserves the others.
 
 ## API tokens
 
@@ -105,7 +106,7 @@ otherwise the stored session for the platform it addresses:
 | Commands | Platform |
 |---|---|
 | `deploy`, `status`, `logs`, `ssh`, `exec`, `env`, `route`, `deployment`, `plan`, `service delete` and `volume delete` on a linked project | The binding's platform origin. |
-| `ssh` with an instance's key or `--config`, the same commands on a project that `--project` or `UNIAC_PROJECT_URL` [names](/cli/overview#project-selection), `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval`, `token` and `auth token`, and `plan` for an unlinked project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
+| `ssh` with an instance's key or `--config`, the same commands on a project that `--project` or `UNIAC_PROJECT_URL` [names](/cli/overview#project-selection), `project create`, `project list`, `project delete`, `link`, `usage`, `domain`, `approval`, `token`, `whoami` and `auth token`, and `plan` for an unlinked project with routes | `UNIAC_PLATFORM_URL`, independently of the project binding. |
 
 `UNIAC_ACCESS_TOKEN` holds an API token, or a login's token as
 `uniac auth token` prints it, and is used as given, but only for the platform
@@ -114,13 +115,19 @@ refused before anything is sent. A stored token is usable until 60 seconds befor
 the expiry that sign-in set; after it, a new `login` replaces the token. Deployment checks the selected credential with the
 platform before image work and uses it throughout the operation.
 
+## Who is signed in
+
+`uniac whoami` asks the platform about the credential that a command would use,
+and [prints](/cli/output#whoami-output) who it signs in: a login by its email,
+or an API token by its name, with where the credential is and when it ends. It
+fails when there is no credential, and when the platform rejects it or gives no
+answer.
+
 ## Stored sessions
 
 | Invocation | Result |
 |---|---|
-| `uniac auth status` | Print the platform of the credential in `UNIAC_ACCESS_TOKEN`, when it is set, then of each stored session, and whether that platform accepts it. An API token comes with its id, and once accepted with its name and end; a login's token with its issuer, identity and expiry time. An expired session is listed without a check. Print `Logged in.` above the stored sessions when no platform rejects its session. Fail when there is no credential, or when a platform rejects the one in `UNIAC_ACCESS_TOKEN` or a stored session. |
 | `uniac auth token` | Print the credential selected for the platform, `UNIAC_ACCESS_TOKEN` included; fail when none is locally usable. |
 | `uniac auth logout` | Remove all stored sessions from this machine. Their tokens stay valid at the platform until they expire. |
 
-These commands take no flags or arguments. Of the `auth` commands, `login` and
-`status` use the network.
+These commands take no flags or arguments, and don't use the network.
