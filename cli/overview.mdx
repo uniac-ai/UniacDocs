@@ -345,13 +345,26 @@ service, it runs that instead, and exits with
 [its exit code](/cli/output#ssh-output):
 
 ```sh
-uniac ssh api                                             # a shell
-uniac ssh api "ps aux | grep node"                        # a line for the image's shell
-uniac ssh db psql -U postgres -c "select 1"               # a program and its arguments
-uniac ssh db pg_dump -U postgres postgres > shop.sql      # its output, into a file here
-uniac ssh db psql -U postgres < fix.sql                   # its input, from a file here
-uniac ssh api "setsid ./import.sh > import.log 2>&1 &"    # goes on after the connection
-uniac ssh db -N -L 5433:localhost:5432                    # the database at localhost:5433 here
+# a shell
+uniac ssh api
+
+# a line for the image's shell
+uniac ssh api "ps aux | grep node"
+
+# a program and its arguments
+uniac ssh db psql -U postgres -c "select 1"
+
+# a program's output, into a file here
+uniac ssh db pg_dump -U postgres postgres > shop.sql
+
+# a program's input, from a file here
+uniac ssh db psql -U postgres < fix.sql
+
+# a job that goes on after the connection
+uniac ssh api "setsid ./import.sh > import.log 2>&1 &"
+
+# the database at localhost:5433 here
+uniac ssh db -N -L 5433:localhost:5432
 ```
 
 The command begins at the first word after the service that is no option, and
