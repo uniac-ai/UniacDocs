@@ -342,13 +342,15 @@ container kept failing, the instance's runs start over.
 ### SSH
 
 An SSH connection to a running instance carries shells, commands, copies of
-files and connections to ports. The image needs no SSH server for it, and the
-service no public port. A program that it starts runs as the container's own
-process: the image's user, the instance's environment and the image's working
-directory, with the container's capabilities, no-new-privileges, seccomp and
-AppArmor. Its CPU, memory and processes count against the instance's
-[size](#size), so a program that exhausts memory can stop the instance's own
-process.
+files and connections to ports.
+[`uniac ssh`](/cli/overview#shells-commands-and-ports) makes one, and OpenSSH's
+programs do once they are [set up](/cli/overview#ssh-scp-and-sftp). The image
+needs no SSH server for it, and the service no public port. A program that it
+starts runs as the container's own process: the image's user, the instance's
+environment and the image's working directory, with the container's
+capabilities, no-new-privileges, seccomp and AppArmor. Its CPU, memory and
+processes count against the instance's [size](#size), so a program that exhausts
+memory can stop the instance's own process.
 
 | Value | Specification |
 |---|---|

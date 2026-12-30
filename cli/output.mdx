@@ -502,7 +502,7 @@ Removed <record> from <domain>; the registrar's entry is removed after.
 A successful `token delete` prints one line:
 
 ```text
-Deleted API token <name> (<id>). It stops working at once. A log or a terminal that it already has open can last a while longer.
+Deleted API token <name> (<id>). It stops working at once, but can still open an SSH connection for up to 5 minutes. What it has open then can go on for up to 90 minutes.
 ```
 
 When the platform differs from production, `on <platform-url>` follows the
