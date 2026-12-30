@@ -96,7 +96,9 @@ buildable sources. Docker is a requirement of `deploy` alone.
 Deployment addresses an existing
 [remote project](/#accounts-projects-and-applications).
 `project create <name>` creates one and prints its name and assigned slug,
-without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
+without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`. For a
+name that is taken, the message says whether a project has it or one that is
+still being deleted, which keeps its name until it is gone.
 `project list` [prints](/cli/output#project-list-output) the name and slug of
 every project on the account, either of which `link` takes.
 
@@ -184,10 +186,12 @@ its root and included packages.
 and needs no Docker. It then compares the description with what the project
 runs, and prints first what a deployment would change and lose, then what
 `deploy --destructive` would delete besides. It changes nothing. Without a
-credential, a project or an answer from the platform, `plan` says that it
-compared nothing, prints the preview alone and exits 0. It fails when the named
-project is not there, and for a description that a deployment refuses for what
-the project runs, such as another type for a service.
+project, `plan` says that it compared nothing, prints the preview alone and
+exits 0. With a project that it cannot read, for want of a credential or of an
+answer from the platform, it prints the same preview, then the error, and exits
+with [its code](/cli/output#errors-and-exit-codes). It prints no preview when the
+named project is not there, nor for a description that a deployment refuses for
+what the project runs, such as another type for a service.
 
 For a project with routes, `plan` reads the account's domains, on the project's
 platform or, without a project, with the platform and credentials of
