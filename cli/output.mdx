@@ -7,8 +7,8 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | What it takes away and what it leaves undeclared, before it builds; the confirmation question of `--destructive` in a terminal; progress. |
-| `plan` | What a deployment would change, then the preview; or both as JSON with `--json`. | Errors, and with `--json` why nothing was compared. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | The project it creates, and what it takes away and what it leaves undeclared, before it builds; the confirmation question of `--destructive` in a terminal; progress. |
+| `plan` | What a deployment would change, then the preview; or both as JSON with `--json`. | Errors, and with `--json` why nothing was compared, or that the deployment creates the project. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
@@ -105,7 +105,10 @@ declared service, if there are any. Changed fields are named as in
 `uniac.yaml`, a variable as `env.<NAME>`. A field that the service no longer
 declares has `removed` after it, and no value is printed. `plan` builds nothing,
 so the last line of the first part stands for the images. It is left out when
-every declared service is named above it. When nothing was compared, one line
+every declared service is named above it. For a project that the deployment
+creates, the first line is `A deploy with --create-if-missing creates project
+shop, which this account doesn't have. In it:`, and the second part is left out.
+When nothing was compared, one line
 takes the place of all this: `Not compared with the running project, so what a
 deploy would change is not shown`, with the reason after it when there is no
 project. A project that cannot be read is a failure of the command: its error
