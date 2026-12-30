@@ -58,10 +58,11 @@ its exit code.
 | `uniac token list` | Print the account's API tokens and when each ends. |
 | `uniac token delete <name-or-id> [--silent]` | Delete an API token. |
 | `uniac whoami` | Print [who is signed in](/cli/authentication#who-is-signed-in), and until when. |
-| `uniac auth <login\|token\|logout>` | Manage [authentication](/cli/authentication). |
+| `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
-`--version` and `-v` are aliases for `version`.
+`auth status` is an alias for `whoami`, and `--version` and `-v` are aliases for
+`version`.
 
 ## Local initialization
 
