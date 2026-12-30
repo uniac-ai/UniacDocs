@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.60.
+This reference describes release 0.3.61.
 
 ## Invocation
 
@@ -65,10 +65,11 @@ its exit code.
 ## Local initialization
 
 `init` runs offline and writes a `uniac.yaml` that declares one private
-service `<name>` from a prebuilt image. It prompts for the service name,
-previews the file and asks for confirmation; end-of-input accepts the
-defaults. The default name comes from the directory name, with `app` as the
-fallback. `init` stops when the directory already has a `uniac.yaml`.
+service `<name>` from a prebuilt image. In a terminal it prompts for the service
+name, previews the file and asks for confirmation; end-of-input accepts the
+defaults. Without a terminal it asks nothing, reads no input and takes the
+default name. That comes from the directory name, with `app` as the fallback.
+`init` stops when the directory already has a `uniac.yaml`.
 `npm create @uniac@latest` runs `uniac init` through the `@uniac/create`
 package.
 
@@ -163,12 +164,12 @@ the checkout: a step before this one writes the whole file from a secret of the
 repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.60 deploy --project my-app
+- run: npx -y @uniac/cli@0.3.61 deploy --project my-app
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.60`, each run
+The step names the release of the CLI it runs. Without `@0.3.61`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -255,7 +256,7 @@ private registry, whether it is the source or what a build fetches, is fetched
 with the sign-in that your own Docker has for that registry: from
 `docker login`, a credential helper or `DOCKER_AUTH_CONFIG`. Your Docker daemon
 gets it when it fetches from there, and no step of a build sees it. A credential
-helper that gives no answer is stopped after 30 seconds, and the deployment goes
+helper that gives no answer is stopped after 2 minutes, and the deployment goes
 on without a sign-in. The build context's `.dockerignore` filters its input.
 Builds run on every deployment and use Docker's layer cache, and within one
 run, services sharing a source and target platform share image work. Dockerfile
