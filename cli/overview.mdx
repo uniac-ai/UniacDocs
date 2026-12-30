@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.61.
+This reference describes release 0.3.62.
 
 ## Invocation
 
@@ -18,11 +18,11 @@ its exit code.
 | Invocation | Purpose |
 |---|---|
 | `uniac init` | Create a starter `uniac.yaml` in the current directory. |
-| `uniac plan [--json] [--full] [--project <name>] [--dir <path>]` | Show what a deployment would change, and preview every service and route in the owning project. |
+| `uniac plan [--json] [--full] [--create-if-missing] [--project <name>] [--dir <path>]` | Show what a deployment would change, and preview every service and route in the owning project. |
 | `uniac project create <name>` | Create a remote project. |
 | `uniac project list` | Print the account's projects, and which one the directory is linked to. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
-| `uniac deploy [--destructive] [--yes] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare. |
+| `uniac deploy [--destructive] [--yes] [--create-if-missing] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare; with `--create-if-missing`, create the named project first if it is not there. |
 | `uniac status [--project <name>] [--dir <path>] [service]` | Read a project's state, or one named service. |
 | `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--project <name>] [--dir <path>]` | Print what a service's instances write. |
 | `uniac ssh [-t] [-L <forward>] [-N] [--instance <id>] [--project <name>] [--dir <path>] <service> [--] [<command> [<arg>...]]` | Open a [shell](#shells-commands-and-ports) in an instance of a service, run one command there, or lead ports of this machine to it. |
@@ -58,10 +58,11 @@ its exit code.
 | `uniac token list` | Print the account's API tokens and when each ends. |
 | `uniac token delete <name-or-id> [--silent]` | Delete an API token. |
 | `uniac whoami` | Print [who is signed in](/cli/authentication#who-is-signed-in), and until when. |
-| `uniac auth <login\|token\|logout>` | Manage [authentication](/cli/authentication). |
+| `uniac auth <login\|status\|token\|logout>` | Manage [authentication](/cli/authentication). |
 | `uniac version` | Print the installed binary's version, commit and build time. |
 
-`--version` and `-v` are aliases for `version`.
+`auth status` is an alias for `whoami`, and `--version` and `-v` are aliases for
+`version`.
 
 ## Local initialization
 
@@ -94,9 +95,12 @@ buildable sources. Docker is a requirement of `deploy` alone.
 ## Project selection
 
 Deployment addresses an existing
-[remote project](/#accounts-projects-and-applications).
+[remote project](/#accounts-projects-and-applications), or with
+`--create-if-missing` one that it creates first.
 `project create <name>` creates one and prints its name and assigned slug,
-without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`.
+without asking anything. The name must match `^[a-z][a-z0-9-]{0,62}$`. For a
+name that is taken, the message says whether a project has it or one that is
+still being deleted, which keeps its name until it is gone.
 `project list` [prints](/cli/output#project-list-output) the name and slug of
 every project on the account, either of which `link` takes.
 
@@ -157,20 +161,30 @@ picker and saves the selected binding. Without a terminal, or with `--yes`, it
 links nothing and fails with `not_linked`; the others report that no project is
 named or linked.
 
+`deploy --project <name> --create-if-missing` creates the named project if the
+account has none of that name, says so on stderr, and deploys to it. For a
+project that is there the option changes nothing, so a script's first run and
+every later one are the same line. The new project gets the text that was given
+as its name, even one that was the slug of a deleted project; a gateway URL is
+refused. It is created once the description is known to be one that a new project
+takes, and it stays when the deployment fails after that.
+`plan --create-if-missing` reports what that deployment would do, and creates
+nothing.
+
 `--project` and an [API token](/cli/authentication#api-tokens) in
 `UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
 program runs without a person. This step of a GitHub Actions job deploys the
-checked-out files to the project `my-app`. A `uniac.yaml` with secrets isn't in
-the checkout: a step before this one writes the whole file from a secret of the
-repository.
+checked-out files to the project `my-app`, which its first run creates. A
+`uniac.yaml` with secrets isn't in the checkout: a step before this one writes
+the whole file from a secret of the repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.61 deploy --project my-app
+- run: npx -y @uniac/cli@0.3.62 deploy --project my-app --create-if-missing
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.61`, each run
+The step names the release of the CLI it runs. Without `@0.3.62`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -184,10 +198,12 @@ its root and included packages.
 and needs no Docker. It then compares the description with what the project
 runs, and prints first what a deployment would change and lose, then what
 `deploy --destructive` would delete besides. It changes nothing. Without a
-credential, a project or an answer from the platform, `plan` says that it
-compared nothing, prints the preview alone and exits 0. It fails when the named
-project is not there, and for a description that a deployment refuses for what
-the project runs, such as another type for a service.
+project, `plan` says that it compared nothing, prints the preview alone and
+exits 0. With a project that it cannot read, for want of a credential or of an
+answer from the platform, it prints the same preview, then the error, and exits
+with [its code](/cli/output#errors-and-exit-codes). It prints no preview when the
+named project is not there, nor for a description that a deployment refuses for
+what the project runs, such as another type for a service.
 
 For a project with routes, `plan` reads the account's domains, on the project's
 platform or, without a project, with the platform and credentials of

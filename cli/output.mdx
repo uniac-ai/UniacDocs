@@ -7,8 +7,8 @@ description: "What each uniac command prints, on which stream, and the exit code
 
 | Command | stdout | stderr |
 |---|---|---|
-| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | What it takes away and what it leaves undeclared, before it builds; the confirmation question of `--destructive` in a terminal; progress. |
-| `plan` | What a deployment would change, then the preview; or both as JSON with `--json`. | Errors, and with `--json` why nothing was compared. |
+| `deploy` | One final report: its [execution record](#deployment-record), then the state it could report. | The project it creates, and what it takes away and what it leaves undeclared, before it builds; the confirmation question of `--destructive` in a terminal; progress. |
+| `plan` | What a deployment would change, then the preview; or both as JSON with `--json`. | Errors, and with `--json` why nothing was compared, or that the deployment creates the project. |
 | `version` | The version line. | The line on [outdated skill copies](#outdated-skill-copy). |
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
@@ -20,7 +20,7 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `logs` | Instance output. | Notices and error blocks. |
 | `ssh` | Its command's stdout; with `--config`, what it set up. | Its command's stderr, the instance it took where there are several, the ports it listens on, and why it failed. |
 | `exec` | Its command's stdout. | Its command's stderr, and its own notices and error blocks. |
-| `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker. |
+| `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker, and error blocks. |
 | Others | Results. | Errors. |
 
 Reports are text; `plan --json` prints JSON. Help and argument-parsing errors
@@ -105,9 +105,14 @@ declared service, if there are any. Changed fields are named as in
 `uniac.yaml`, a variable as `env.<NAME>`. A field that the service no longer
 declares has `removed` after it, and no value is printed. `plan` builds nothing,
 so the last line of the first part stands for the images. It is left out when
-every declared service is named above it. When nothing was compared, one line
+every declared service is named above it. For a project that the deployment
+creates, the first line is `A deploy with --create-if-missing creates project
+shop, which this account doesn't have. In it:`, and the second part is left out.
+When nothing was compared, one line
 takes the place of all this: `Not compared with the running project, so what a
-deploy would change is not shown: <reason>`.
+deploy would change is not shown`, with the reason after it when there is no
+project. A project that cannot be read is a failure of the command: its error
+block follows the preview, on stderr.
 
 The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
@@ -713,28 +718,26 @@ and `retryable yes` when reported. Deployment puts the code on the root line
 and annotates a retryable failure there. `retryable` means the same operation
 may succeed without changes; error messages are explanatory prose.
 
-The following exit codes apply to `deploy`, `status`, `logs`, `env`,
-`service delete`, `volume delete`, `project list`, `project delete`, `usage`,
-`whoami`, `auth token`, and the `domain`, `route`, `deployment`, `approval` and
-`token` commands:
+Every command but `ssh` and `exec` ends with one of these exit codes:
 
 | Exit | Code | Condition |
 |---|---|---|
 | 0 | — | The command succeeded. |
-| 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` that breaks its format included; a delete with neither `--silent` nor a terminal; or a typed name that does not match. Nothing is deployed or deleted, and no code is printed on stdout. |
-| 3 | `auth` | No locally usable credential, or HTTP 401 from the platform or project API. |
-| 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy`, no projects, no terminal or `--yes`. Without a usable credential, a missing binding exits 3. |
-| 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
+| 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` or a project's name that breaks its format included; a delete with neither `--silent` nor a terminal; a typed name that does not match; or a file that a person declines in `init`. Nothing is deployed or deleted, and no code is printed on stdout. |
+| 3 | `auth` | No locally usable credential, HTTP 401 from the platform or project API, or a sign-in that nobody finished or whose token the platform rejects. |
+| 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a binding that cannot be read or written, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy` and `link`, no projects, no terminal, `--yes` or no answer. Without a usable credential, a missing binding exits 3. `plan` exits 0 when there is neither a named project nor a binding. |
+| 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing `uniac.yaml` where the command needs one, one that `init` finds there already, a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
 | 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose instances do not become `healthy` stays in progress, and their [reasons](#instance-reasons) say why. |
-| 70 | `internal` | Unclassified failure, including a picker of `deploy` that a terminal leaves unanswered and a new API token that could not be written to stdout. |
+| 70 | `internal` | Unclassified failure, including a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
 usage month that does not exist, a new API token that is past the account's 100
-or whose name is malformed or already in use, an `--instance` that matches no
+or whose name is malformed or already in use, a project's name that is already
+in use, by a project or by one that is still being deleted, an `--instance` that matches no
 instance or several, a volume a service is bound to, a domain the account holds
 or is buying, an operation the platform does not serve, HTTP 403, and any other
 refused API read, HTTP 500 included.
@@ -751,8 +754,6 @@ platform or an instance that `exec` cannot choose, and `unreachable` a platform
 that cannot run the exec at the moment, cannot be reached, or whose stream ends
 before the command's outcome.
 
-Other commands use 0 for success, 1 for command failure and 2 for invalid
-invocation, so a description failure is 1 under `plan` and 5 under `deploy`.
 Bare or unknown invocations exit 2; help and `version` exit 0.
 
 ## Getting help
