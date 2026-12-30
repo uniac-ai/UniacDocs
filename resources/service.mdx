@@ -353,7 +353,7 @@ process.
 | Value | Specification |
 |---|---|
 | Shell | `bash` where the image has it, and `sh` otherwise. |
-| Command | One line of at most 64 KiB, which the image's `/bin/sh` runs. In an image without a shell, the line's program is started directly. |
+| Command | One line of at most 64 KiB, which the image's `sh` runs. In an image without a shell, the line's program is started directly. |
 | Input and output | Of any size. The slower side sets the pace. |
 | Files | `scp` and `sftp`, with nothing in the image. The `scp` of an OpenSSH client older than 9.0 needs `scp` there. |
 | Ports | The instance's own, at the host `localhost`, and those of its project's services, at the service's name. |
