@@ -27,13 +27,25 @@ in one below the mount path, which it creates:
     type: singleton
     image: postgres:17-alpine
     env:
-      POSTGRES_PASSWORD: "<a generated password>"
+      POSTGRES_PASSWORD: { write_only: true }
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - name: data
         size_gb: 10
         mount_path: /var/lib/postgresql/data
 ```
+
+The first deployment needs the password's value,
+[between the build and the start](/cli/overview#values-of-variables):
+
+```bash
+uniac deploy --no-start
+openssl rand -hex 24 | uniac env set db POSTGRES_PASSWORD
+uniac deployment start
+```
+
+Every later `uniac deploy` keeps it. Postgres stores it in the volume, and a new
+value for the variable alone does not change it there.
 
 ## Lifecycle
 

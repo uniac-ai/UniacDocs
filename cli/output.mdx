@@ -13,6 +13,10 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `status` | The state, and an error block if its read fails. | A failure to print the report. |
 | `service delete`, `volume delete`, `project delete`, `route delete`, `token delete` | The outcome or an error block. | The confirmation question. |
 | `env` | The variables. | Notices and error blocks. |
+| `env set` | Where the values are, and what the deployment still needs. | The question for a value in a terminal, notices, and error blocks. |
+| `deployment create`, `deployment update`, `deployment discard` | The [deployment](#a-deployment-that-is-not-started), and what comes next. | Error blocks. |
+| `build`, `deployment start` | One final report, as `deploy`. | Progress; the confirmation question of `--destructive` in a terminal. |
+| `service env set`, `service env refresh` | The [outcome](#running-service-output) or an error block. | The question for a value in a terminal, what the change does besides, and that it waits. |
 | `usage`, `project list`, `whoami`, the `domain` commands, `route list`, `route purge`, `deployment list`, `deployment show`, `approval list` | The report. | Error blocks, and a delete's confirmation question. |
 | `token create` | The token alone. | What was created and when it ends, or an error block. |
 | `token list` | The report. | Error blocks. |
@@ -23,7 +27,8 @@ description: "What each uniac command prints, on which stream, and the exit code
 | `link` | | The listing, prompt and confirmation, including when `deploy` opens the picker, and error blocks. |
 | Others | Results. | Errors. |
 
-Reports are text; `plan --json` prints JSON. Help and argument-parsing errors
+Reports are text; `plan --json` and the `--json` of `deployment create`, `update`
+and `show` print JSON. Help and argument-parsing errors
 go to stderr and leave stdout empty.
 
 By default, a terminal with usable width gets a live display of a deployment's
@@ -55,7 +60,7 @@ names the nearest one, if there is one, and the release, and prints the help:
 
 ```text
 uniac: unknown subcommand "projects". Did you mean `uniac project list`?
-This is uniac 0.3.64. If `npm view @uniac/cli version` prints a newer one, that may have it.
+This is uniac 0.3.65. If `npm view @uniac/cli version` prints a newer one, that may have it.
 ```
 
 ## Refused for now
@@ -114,16 +119,38 @@ deletes nothing besides. `` The line after it names the addresses
 [added in the dashboard](/resources/service#public-endpoints) that stay with a
 declared service, if there are any. Changed fields are named as in
 `uniac.yaml`, a variable as `env.<NAME>`. A field that the service no longer
-declares has `removed` after it, and no value is printed. `plan` builds nothing,
-so the last line of the first part stands for the images. It is left out when
-every declared service is named above it. For a project that the deployment
-creates, the first line is `A deploy with --create-if-missing creates project
-shop, which this account doesn't have. In it:`, and the second part is left out.
-When nothing was compared, one line
-takes the place of all this: `Not compared with the running project, so what a
-deploy would change is not shown`, with the reason after it when there is no
-project. A project that cannot be read is a failure of the command: its error
-block follows the preview, on stderr.
+declares has `removed` after it, and no value is printed. After a variable's name
+stands what else becomes of it, where that is more than another value:
+
+| `env.<NAME>` with | The variable |
+|---|---|
+| `has no value` | Is declared without a value, and the service has none. |
+| `added as write-only`, `becomes write-only` | Is [write-only](/resources/service#write-only-variables) from this deployment on. |
+| `is no longer write-only` | Is declared with a value that reads show. |
+
+A service whose variable [refers to one](/resources/service#resolution) that gets
+another value says so after its own fields, and `deploy` names it before it
+builds. A line follows for each such service that is away meanwhile:
+
+```text
+  service db: new version (env.POSTGRES_PASSWORD)
+  service worker: new version (env.DATABASE_URL, because db.POSTGRES_PASSWORD changes)
+
+service worker is away for some seconds while its new version starts, since it runs one instance at a time.
+```
+
+`plan` builds nothing, so the last line of the first part stands for the images.
+It is left out when every declared service is named above it. For a project that
+the deployment creates, the first line is `A deploy with --create-if-missing
+creates project shop, which this account doesn't have. In it:`, and the second
+part is left out. A line follows for each variable that becomes write-only with
+the value it has, and the list of [missing values](#missing-values), which `plan`
+prints and exits 0.
+
+When nothing was compared, one line takes the place of all this: `Not compared
+with the running project, so what a deploy would change is not shown`, with the
+reason after it when there is no project. A project that cannot be read is a
+failure of the command: its error block follows the preview, on stderr.
 
 The preview follows. It names the local project and root directory, its optional
 description, and the digest of its
@@ -133,9 +160,10 @@ shows shared image work under `Building` and named services under
 `private` on a private address, volumes, a declared replica count, a declared
 size and a declared health check, such as
 `health_check: GET /health on port 8080`, grouped by package for a workspace.
-`--full` adds environment values and the start command. `Routes` follows when
-the project declares any, with `(private)` after a private one, then, once each,
-the domains its routes name that the account does not have:
+`--full` adds the environment, with `(set elsewhere)` for a variable declared
+without a value and `(write-only)` for a write-only one, and the start command.
+`Routes` follows when the project declares any, with `(private)` after a private
+one, then, once each, the domains its routes name that the account does not have:
 
 ```text
 Routes
@@ -147,15 +175,16 @@ When the account's domains cannot be read, one line takes their place:
 `The account's domains were not read, so a domain a route names that the
 account has none of is not named: <reason>`.
 
-`plan --json` emits `{changes, losses, destructive_deletes, project, digest,
-deployable, declarations}`. The first three are `null` when nothing was compared,
-and empty when there is nothing of the kind:
+`plan --json` emits `{changes, losses, destructive_deletes, missing_values,
+project, digest, deployable, declarations}`. The first four are
+`null` when nothing was compared, and empty when there is nothing of the kind:
 
 | Field | Meaning |
 |---|---|
-| `changes[]` | `{kind, name, action, fields, replaces_instances}`: each change that a deployment makes. `action` is `create`, `new_version` or `in_place` for a service, `create` or `update` for a route, or `remove` for a route whose hostnames all move to declared routes or whose service the project does not have; `fields` are the paths that differ, such as `env.LOG_LEVEL` or `config.replicas`. |
+| `changes[]` | `{kind, name, action, fields, replaces_instances, because?}`: each change that a deployment makes. `action` is `create`, `new_version` or `in_place` for a service, `create` or `update` for a route, or `remove` for a route whose hostnames all move to declared routes or whose service the project does not have; `fields` are the paths that differ, such as `env.LOG_LEVEL` or `config.replicas`. `because` names the variables of other services, as `<service>.<NAME>`, for whose new value the service changes. |
 | `losses[]` | `{kind, name, hostnames, public_ports, volumes}`: what a declared service or route loses, and a route whose service the project does not have. The hostnames and the public endpoints, each `{port, type}`, stop; the volumes stay, without the service. |
 | `destructive_deletes[]` | In the same form, each service and route that only `uniac deploy --destructive` deletes. `null` when that is refused, for a route to a service that the description does not declare. |
+| `missing_values[]` | `{service, name, write_only}`: each variable declared without a value for which the service has none that it can keep, with `detail` when it has one that a write-only variable cannot have. |
 
 `project`
 contains `root_dir`, `name`, optional `description`, and `packages` with each
@@ -163,6 +192,35 @@ package's relative `path`. The root package is `.`. `declarations` associates
 each `service` with its `package`.
 `deployable` is the complete generated description, with environment and
 start-command fields whether or not `--full` is supplied.
+
+## Missing values
+
+When a variable is declared without a value and its service has none, `deploy`
+writes to stderr alone and exits 2:
+
+```text
+uniac deploy: uniac.yaml states this variable without a value, and project shop has none for it:
+  api.STRIPE_API_KEY (write-only)
+Nothing was built or changed. These commands give the value and deploy:
+  uniac deploy --no-start                        builds everything, and starts nothing
+  <command> | uniac env set api STRIPE_API_KEY   takes what <command> prints as the value; in a terminal, without a pipe, it asks for it
+  uniac deployment start                         brings it live
+Once api has its value, `uniac deploy` alone keeps it.
+```
+
+A variable that is not write-only is given as `<NAME>=<value>`. When every service
+that lacks a value runs already, one command for each variable takes the place of
+these:
+
+```text
+Nothing was built or changed. api runs already, so one command gives it the value, without a build:
+  <command> | uniac service env set api STRIPE_API_KEY --write-only
+Then `uniac deploy` keeps it.
+```
+
+An ordinary variable that cannot become write-only with its value is listed too,
+with the reason. Each command repeats the project that was named and the options
+that it needs, such as `--create-if-missing` for a project that is not there yet.
 
 ## Deployment record
 
@@ -205,12 +263,48 @@ A service or route that already is what the description declares has no row,
 unless the deployment that this one replaced had not finished it. A change noted
 `begun by the deployment before this one` is of what the description does not
 declare: `deploy` does not wait for it, so the state can still be `in progress`
-when `deploy` ends.
+when `deploy` ends. One noted `left unfinished by the deployment before this one`
+is of what the description leaves as it is, while the deployment before had still
+to finish its change.
 
 `deployment show` prints the same block, in the platform's order and without the
 parentheses, and `deployment list` one for each deployment with a `changes` row
 that counts them, as in `6, 5 completed, 1 blocked`. The platform keeps the newest
 10 deployments besides the one in progress.
+
+### A deployment that is not started
+
+`deployment create`, `deployment update`, `deploy --no-start` and `deployment show`
+print one that is [set up step by step](/cli/overview#a-deployment-step-by-step) as
+the same block, with what it still needs:
+
+```text
+deployment  3f0b8a52-6d0e-4b7e-9a0e-5f2c1d7b9e10
+  created   2026-12-31T04:12:00Z
+  state     in setup, not started
+  kept      until 2027-01-07T04:12:00Z
+  change    service api: create
+  change    service db: create
+  open      db.POSTGRES_PASSWORD: no value yet (write-only)
+
+It isn't started, so nothing that runs has changed. What it still needs:
+  uniac env set db POSTGRES_PASSWORD
+Then `uniac deployment start` brings it live.
+```
+
+One that needs nothing more and changes nothing ends with `It changes nothing:
+project shop is like this already.`
+
+| Part | Representation |
+|---|---|
+| `kept` | When the platform deletes it, 7 days after its last change. |
+| `change` | What it changes in the project as it runs now. `with the image that it runs` stands at a service from `uniac.yaml` that was not built anew. |
+| `open` | What it needs before it can start: an image, a value, or an update since the project has changed. |
+| `given` | In `deployment show`, each image and value that it was given, and when. No value is printed. |
+
+`--json` emits `{id, state, kept_until, changes, open, images, values}`. `changes`
+has the form of `plan --json`. An entry of `open` is `{kind, service, name,
+detail}`, with `kind` `image` or `value` for what a command gives.
 
 ## State rows
 
@@ -505,6 +599,25 @@ When the platform differs from production, `on <platform-url>` comes before the
 end. An API token without an end is valid `until it is deleted`. `auth login`
 prints the same lines after `Login succeeded.`
 
+## Running service output
+
+A successful `service env set` prints the first line below, then a line for each
+service that refers to the variable, and what the next deployment keeps:
+
+```text
+Version 8 of api is up, with the new value of STRIPE_API_KEY.
+service web refers to api.STRIPE_API_KEY and may still have the old value. `uniac service env refresh web` gives it the present one.
+The next `uniac deploy` keeps this only where uniac.yaml states the variable without a value, as `STRIPE_API_KEY: ~`.
+```
+
+Where the new version isn't up after five minutes, the first line is left out, and
+an error block follows the others.
+
+After `service env refresh`, the first line is
+`Version 8 of web is up, with what its variables refer to now.` Where the service
+has the values already, either prints
+`Service web runs with this already; nothing was changed.`
+
 ## Deletion output
 
 A successful `service delete` prints its first line below, and the second for
@@ -717,6 +830,7 @@ report exits 125 as well.
 ```text
 CACHE_URL=${{cache.URL}}
 MODE=production
+STRIPE_API_KEY (write-only)
 ```
 
 A value that holds line breaks prints with them. A service without variables
@@ -734,7 +848,7 @@ Every command but `ssh` and `exec` ends with one of these exit codes:
 | Exit | Code | Condition |
 |---|---|---|
 | 0 | — | The command succeeded. |
-| 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` or a project's name that breaks its format included; a delete with neither `--silent` nor a terminal; a typed name that does not match; or a file that a person declines in `init`. Nothing is deployed or deleted, and no code is printed on stdout. |
+| 2 | `usage` | An invalid invocation, a malformed argument such as a `--month` or a project's name that breaks its format included; a delete with neither `--silent` nor a terminal; a typed name that does not match; a [value](#missing-values) that is missing or that a variable cannot have; or a file that a person declines in `init`. Nothing is deployed or deleted, and no code is printed on stdout. |
 | 3 | `auth` | No locally usable credential, HTTP 401 from the platform or project API, or a sign-in that nobody finished or whose token the platform rejects. |
 | 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a binding that cannot be read or written, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy` and `link`, no projects, no terminal, `--yes` or no answer. Without a usable credential, a missing binding exits 3. `plan` exits 0 when there is neither a named project nor a binding. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing `uniac.yaml` where the command needs one, one that `init` finds there already, a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
@@ -742,7 +856,7 @@ Every command but `ssh` and `exec` ends with one of these exit codes:
 | 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. An upload that gets no answer is tried three times before that. |
 | 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
-| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose instances do not become `healthy` stays in progress, and their [reasons](#instance-reasons) say why. |
+| 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete`, `volume delete` or `service env` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose instances do not become `healthy` stays in progress, and their [reasons](#instance-reasons) say why. |
 | 70 | `internal` | Unclassified failure, including a new API token that could not be written to stdout. |
 
 `deploy_failed` covers a service, volume, route, domain, record, API token or
