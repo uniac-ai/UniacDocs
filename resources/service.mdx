@@ -6,10 +6,11 @@ description: "A service is a named application component within a project. Each 
 ## Services and replicas
 
 A service is declared under its name, with the image it runs and its runtime
-configuration. A service's **replicas** are its running containers. The image
-supplies the application and its runtime dependencies; Uniac adds none of its
-own. The service's identity persists across replica replacements and
-[deployment versions](#runtime-and-deployment-versions).
+configuration. A service's **replicas** are its running containers, which keep
+running when no request comes. The image supplies the application and its
+runtime dependencies; Uniac adds none of its own. The service's identity
+persists across replica replacements and [deployment
+versions](#runtime-and-deployment-versions).
 
 A container's programs run as the user that its image sets. Root there can
 install packages, change files' owners, run a program as another user and listen
@@ -78,38 +79,35 @@ api:
 
 Without a check, an instance receives connections as soon as its container
 runs, which can be before its application listens: connections made in between
-are refused. With one, it receives them from its first pass.
+are refused. With one, it receives them from its first pass. A singleton is down
+from the stop of its previous replica until the new one passes, and stays down
+while the path or the port is wrong.
 
-A singleton is down from the stop of its previous replica until the new one
-passes, and stays down while the path or the port is wrong.
+The platform sends each of the service's containers a plain HTTP `GET` without
+credentials, on a connection of its own, with the service's name and the port as
+its `Host`, such as `api:8080`, and `uniac-health-check` as its `User-Agent`. A
+status from 200 to 399 within 2 seconds passes, a redirect's included, which is
+not followed. A path that answers 401 without credentials fails, as does a port
+that speaks only TLS, or an application whose list of allowed hosts lacks the
+service's name.
 
-The platform sends each of the service's containers a plain HTTP `GET`, on a
-connection of its own, with the service's name and the port as its `Host`,
-such as `api:8080`, and `uniac-health-check` as its `User-Agent`. A status from
-200 to 399 passes, a redirect's included, which is not followed. An application
-with a list of allowed hosts passes once the list has the service's name. The
-request carries no credentials, so a path that answers 401 without them fails,
-as does a port that speaks only TLS.
-
-The times and counts are the same for every service, and each answer has 2
-seconds:
+The times and counts are the same for every service:
 
 | Checks | Effect |
 |---|---|
 | Until the container first passes: one each second | The first pass makes the [instance](#instances) `healthy`. |
 | After that: one every 10 seconds | 3 failures in a row make the instance `unhealthy`, until a check passes. |
-| 6 failures in a row after a pass, or no pass within 5 minutes of the container's start | The platform restarts the container: it gets the image's `STOPSIGNAL`, SIGTERM by default, and SIGKILL 10 seconds later if it still runs. The instance keeps its key and its volume. |
+| 6 failures in a row after a pass, or no pass within 5 minutes of the container's start | The platform restarts the container, which has 10 seconds to [stop](#stopping-instances). The instance keeps its key and its volume. |
 
 A container that never passes is restarted every 5 minutes for as long as its
 version is deployed. Its instance does not become `failed`, and what it uses is
 billed beside the earlier replicas that still run.
 
-A path that also queries a shared dependency, such as a database, fails in every
-replica at once when the dependency does, and all of them restart after about a
-minute. An application that answers no check in time for that long, under load
-or during a long computation, is restarted in the middle of its work. One that
-does so, that needs more than 5 minutes to its first pass or that answers no
-HTTP runs without a check.
+A path that also queries a shared dependency, such as a database, restarts every
+replica about a minute after that dependency fails. An application that answers
+no check for that long, under load or during a long computation, is restarted in
+the middle of its work. One that does so, that needs more than 5 minutes to its
+first pass or that answers no HTTP runs without a check.
 
 ## Networking and endpoints
 
@@ -296,35 +294,29 @@ deployed before sizing runs with 1 vCPU and 256 MiB; a new version that omits
 memory moves it to 512 MiB.
 
 The node that runs a replica keeps the memory of its size free for it, at no
-charge, so a replica is placed only on a node with that much memory unreserved.
-A replica that no node has room for waits with its instance `starting`, and its
-deployment stays in progress until a node has room.
+charge. A replica that no node has room for waits with its instance `starting`,
+and its deployment stays in progress until a node has room.
 
-- **Stateless.** A deployment that replaces replicas needs room for the new
-  ones beside the earlier ones that keep running: together they keep as many
-  replicas as the new ones lack `healthy` ones, `healthy` ones first, and stop
-  as the new ones become `healthy`.
+- **Stateless.** The new replicas need room beside the earlier ones, which fill
+  the replica count until the new ones are `healthy`.
 - **Singleton.** The previous replica stops first, so the service can stay
   stopped until room appears, even at the same size, when replicas already
   waiting take the freed room first. A new deployment replaces the waiting one.
 
-A replica count set in the dashboard replaces a waiting change to the newest
-version's count, so a lower count that fits ends that wait. Deleting the
-service always ends it.
+A lower replica count that fits, set in the dashboard, ends the wait, and so does
+deleting the service.
 
 ## Runtime and deployment versions
 
-A service runs in versions, each with its own lifecycle and running containers.
-It keeps its execution type across versions; a deployment that changes the type
-is rejected.
+A service runs in versions, each with its own containers. All have the same
+`type`: a deployment that changes it is rejected.
 
 Each `uniac deploy` compares every declared service's declaration, as
 written, with the service's newest version:
 
 | The declaration, against that version | Result |
 |---|---|
-| Unchanged | Nothing; no version is made. |
-| Unchanged, while that version is still starting | That version goes on starting. |
+| Unchanged | No version is made. One that is still starting goes on starting. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
 | The image, start command, environment, size, health check or volume changed | A new version, which replaces the running replicas. |
@@ -354,35 +346,27 @@ cannot start or does not pass its health check keeps it in progress, and its
 
 ### Instances
 
-Each replica runs as an instance. An instance is `healthy` while its
-container's process runs and passes the service's
-[health check](#health-check); in a service without one, the running process is
-enough. It receives new connections only while it is healthy. The platform
-restarts a container whose process exits, and the instance is `unhealthy` until
-the process runs again and passes the check. These restarts wait 2 seconds,
-doubling each time up to 2 minutes, and the wait starts over once the process
-has run for a minute. After 5 starts in a row that each exit or fail within a
-minute, the instance is `failed`, and the platform places it again after a
-wait of 10 seconds, doubling with each placement in a row that ends so up to 5
-minutes; the wait starts over once a placement has lasted 10 minutes. While it
-waits, the instance stays `failed`, and its [logs](#logs) keep the output of its
-last two runs.
+Each replica runs as an instance, which receives new connections only while it is
+`healthy`:
 
 | Status | Meaning |
 |---|---|
-| `starting` | The replica is waiting for placement, its container is starting, or the container runs for the first time and has not passed its health check yet. |
-| `healthy` | The container's process runs and passes its health check, if the service declares one. |
+| `starting` | The replica is waiting for placement, its container is starting, or the container runs for the first time and has not passed its [health check](#health-check) yet. |
+| `healthy` | The container's process runs and passes its health check. In a service without one, the running process is enough. |
 | `unhealthy` | The container has started, and its process is not running, such as between restarts, or does not pass its health check: it stopped passing, or it was restarted and has not passed since. |
 | `failed` | The container exited or could not start 5 times in a row, each within a minute; the platform places the instance again after a wait. |
 | `terminating` | The replica is being stopped. |
 | `unknown` | The platform cannot observe the instance at the moment. |
 
-An instance also reports when its container started.
+The platform restarts a container whose process exits. The wait before a restart
+is 2 seconds and doubles each time up to 2 minutes; it starts over once the
+process has run for a minute. The wait of a `failed` instance is 10 seconds and
+doubles up to 5 minutes; it starts over once a placement has lasted 10 minutes.
+Meanwhile its [logs](#logs) keep the output of its last two runs.
 
-Each instance has a key, a UUID the platform assigns, which it keeps for its
-life. The platform can move an instance to another node or place it again,
-and the instance keeps its key. The instances that a new version or a scale-up
-starts have new keys.
+Each instance has a key, a UUID the platform assigns. It keeps the key for its
+life, also when the platform moves it to another node or places it again. The
+instances that a new version or a scale-up starts have new keys.
 
 ### Stopping instances
 
