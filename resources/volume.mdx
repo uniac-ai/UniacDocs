@@ -71,10 +71,10 @@ larger than the volume's size, and the platform retries the growth until it is
 made. A volume whose storage is still being created takes the largest size
 declared for it.
 
-In the dashboard, a volume's window requests a size without a deployment.
-**Grow** takes a size at or above the volume's size. **Withdraw**, offered
-while a growth is pending, requests the volume's own size, which withdraws
-the growth.
+In the dashboard, **Grow** in a volume's window takes a larger size. A volume
+that a service holds grows with the next **Deploy** there, and any other at once.
+**Cancel growth**, offered while a growth is pending, requests the volume's own
+size, which withdraws the growth.
 
 ### States
 
