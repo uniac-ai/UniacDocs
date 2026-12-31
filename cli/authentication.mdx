@@ -54,6 +54,11 @@ Whichever credential the CLI has, a person changes billing and payments and
 decides approvals in the dashboard: `uniac domain buy` starts a purchase, and a
 person approves it.
 
+The API's addresses, `api.uniac.ai` and each project's
+`<slug>.project.uniac.ai`, take requests over `https://` alone. One sent to
+`http://` gets `403`, and a token in it was readable on the way: delete that one
+and create another.
+
 `create` prints the token alone to stdout and everything else to stderr. This
 hands it on without showing it, and only if `create` succeeded:
 
