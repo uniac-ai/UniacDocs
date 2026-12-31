@@ -161,10 +161,13 @@ workspace:
 
 Paths are relative to the workspace root and must name directories below it.
 Missing manifests, duplicate canonical directories, paths escaping the root,
-globs and nested workspaces are rejected, and so is a manifest below the root that
-`includes` does not list. Only another workspace can lie there unlisted: it is a
-project of its own. A manifest with no workspace above it owns a standalone
-project.
+globs and nested workspaces are rejected.
+
+A manifest below the root that `includes` does not list is no part of the
+project: `plan` and `deploy` from the root or a member leave its services out and
+do not name it. Run in its own directory, they end with an error that says to add
+it to `includes`. Only if it declares a workspace itself, it is a project of its
+own there. A manifest with no workspace above it owns a standalone project.
 
 Environment references are local to each package, and the root's `resources`
 form a package of their own. Service names and route names are unique across

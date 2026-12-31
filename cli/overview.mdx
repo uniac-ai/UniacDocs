@@ -93,8 +93,10 @@ workspace above includes it. Commands that need no `uniac.yaml` act there on the
 project that it is linked to, whatever file lies above. `plan` and `deploy` report
 the missing file.
 
-These commands validate workspace membership: an unlisted manifest below a
-workspace, and a workspace that includes another one or a part of it, are errors.
+These commands validate workspace membership: it is an error to start in a
+directory whose `uniac.yaml` the workspace above
+[does not list](/composition/yaml#workspaces-and-packages), and for a workspace to
+include another one or a part of it.
 `plan` and `deploy` alone read and validate what the manifests declare, and
 require deployable workloads and buildable sources. Docker is a requirement of
 `deploy` alone.
