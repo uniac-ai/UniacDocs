@@ -11,6 +11,13 @@ supplies the application and its runtime dependencies; Uniac adds none of its
 own. The service's identity persists across replica replacements and
 [deployment versions](#runtime-and-deployment-versions).
 
+A container's programs run as the user that its image sets. Root there can
+install packages, change files' owners, run a program as another user and listen
+on a port below 1024: it has the Linux capabilities `CHOWN`, `DAC_OVERRIDE`,
+`FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`, `SETGID`, `SETPCAP` and `SETUID`,
+and no program gains more. Mounts and network interfaces are made by the platform
+alone.
+
 A stateless service can run several replicas behind that identity. A singleton
 runs at most one at a time: during replacement, the previous replica stops
 before its successor starts. Data that must outlive a replica is written to a
@@ -106,10 +113,12 @@ HTTP runs without a check.
 
 ## Networking and endpoints
 
-Within its project, a service is addressable by its name, such as `cache`, on
-any port its application listens on; internal communication needs no port
-declarations. A service is private to its project until it declares a public
-endpoint or a [route](/resources/domain#routes) names it.
+Within its project, a service is addressable by its name, such as `cache`, over
+TCP alone, on any port its application listens on; internal communication needs
+no port declarations. Its replicas share the connections that other services
+open to that name; inside a replica, the name leads to that replica itself. A
+service is private to its project until it declares a public endpoint or a
+[route](/resources/domain#routes) names it.
 
 The application chooses its listen port, and each public endpoint names that
 port. An application that reads `PORT` gets it from a declared
@@ -128,16 +137,14 @@ Each entry of a service's `public_ports` declares one:
 
 | Type | Allocated endpoint |
 |---|---|
-| `http` | An address at `https://<service>-<ending>.uniac.app` that Uniac issues on the shared HTTP edge. A request times out after 60 seconds. |
-| `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
+| `http` | An address at `https://<service>-<ending>.uniac.app` that Uniac issues on the shared HTTP edge, for [requests and WebSockets](#http-requests). |
+| `tcp` | A public hostname and port that Uniac issues, forwarding raw TCP: TLS there is the application's own. The public port is allocated independently of the listen port and stays allocated while the endpoint exists. |
+
+A `tcp` connection has no idle limit: it stays open while both sides keep it. The
+application sees an address of Uniac's edge in place of the visitor's.
 
 On deployment, a nonempty `public_ports` list replaces the service's public
 endpoints with exactly that list. Omitted or `[]`, it removes all of them.
-
-An address added to a service in the dashboard is a route of its own, beside
-these endpoints. When it is a TCP address or a hostname under `uniac.app`, every
-deployment that declares the service leaves it open, `--destructive` included.
-`uniac route list` prints its name, and `uniac route delete <name>` closes it.
 
 An `http` endpoint's hostname is the service's name, a hyphen and a random
 ending of at least 4 lowercase letters and digits, under `uniac.app`, such as
@@ -160,6 +167,60 @@ project, is longer than 40 characters or has two hyphens in a row. An `http`
 endpoint's route has the endpoint's hostname as its domain and its one
 hostname. The route follows the service's `public_ports`: change or remove it
 there.
+
+In the dashboard, a service gets further addresses, with **Address** under
+**Network** in its settings and then **Deploy**: a hostname under `uniac.app`
+with a chosen name, such as `my-app.uniac.app`, a hostname on a domain of the
+account, or a TCP address. Each is a route of its own, beside these endpoints:
+`uniac route list` prints its name, and `uniac route delete <name>` closes it.
+Deployments that declare the service leave it open, except that `--destructive`
+deletes one on a domain of the account that no declared route names.
+
+A chosen name has 1 to 40 lowercase letters, digits and single hyphens, with a
+letter or digit at each end. Uniac keeps some for itself, such as `www` and
+`api`. A name stays with the first project that takes it. No other project can
+have it, not even one of the same account, and not even after that project is
+deleted.
+
+### HTTP requests
+
+An HTTP address, an `http` endpoint's or a [route's](/resources/domain#routes),
+takes requests and WebSockets:
+
+| Value | Under `uniac.app` | On the account's domain |
+|---|---|---|
+| Visitor's HTTP version | 1.1, 2 or 3 | 1.1 or 2 |
+| `http://` in place of `https://` | Served | Redirected to `https://` |
+| Request body | At most 100 MiB; a larger one is answered `413` | Of any size |
+| Time for the answer, a stream or a download included | 60 seconds | 60 seconds |
+| WebSocket | Closed after 2 minutes without traffic | Closed after 5 minutes without traffic |
+
+The time for the answer runs from the end of the request to the end of the
+answer. After it, the visitor gets `504`, or an answer that has begun breaks
+off. A WebSocket outlives it for as long as traffic passes, a ping included.
+A new version of the service, and an update of the platform, can end an open
+WebSocket or `tcp` connection.
+
+The application gets a request at its port as plain HTTP/1.1. A streamed answer,
+such as server-sent events, reaches the visitor as it is written, unless the
+[cache](/resources/domain#caching) keeps it. `Host` is the name that the visitor
+asked for, and `X-Forwarded-Proto` the scheme, `https` or `http`.
+
+The last entry of `X-Forwarded-For` is the visitor's address, which Uniac's edge
+adds. The entries before it, and an `X-Real-IP`, are what the visitor sent. In an
+application's settings, that is one trusted proxy. Where they take a list of
+addresses, the edge connects from `100.127.0.0/16`. A `tcp` endpoint on the same
+port lets its visitors write these headers themselves.
+
+### Outgoing connections
+
+Every container can open connections to any public IPv4 address, over TCP and
+UDP, whatever its service declares. They leave from an address that other
+customers' containers share and that can change, and two replicas can have
+different ones. So a firewall that admits such an address admits those containers
+too, and a site that limits requests by address counts them together. Email goes
+out through a mail provider, on port 465 or 587 or over HTTPS, since mail that
+leaves from a shared address is often refused as spam.
 
 ## Environment and references
 

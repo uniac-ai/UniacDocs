@@ -257,7 +257,9 @@ storefront:
 
 Each of a service's [public endpoints](/resources/service#public-endpoints) is
 also one of the project's routes, which the service's `public_ports` decide.
-The rest of this section describes routes on the account's domains.
+[HTTP requests](/resources/service#http-requests) says what an HTTP address of
+either kind takes, and what the service gets. The rest of this section describes
+routes on the account's domains.
 
 An account's routes name at most 25 hostnames on the account's domains in
 all. An account has at most 100 addresses that Uniac issues, across all its
@@ -366,7 +368,9 @@ answered from a copy when the cache holds one. When it holds none, the
 request reaches the service as a
 `GET`, asking for `gzip` encoding when the visitor accepts it and for none
 when it does not, and the cache keeps the response when its headers give it
-a lifetime. Every other request reaches the service as sent.
+a lifetime. One that it keeps and that states no `Content-Length` reaches the
+visitor once it is whole. Every other request goes to the service, past the
+cache.
 
 A copy belongs to one hostname and one path with its query. Each request
 header a response names in `Vary`, other than `Accept-Encoding`, makes one
