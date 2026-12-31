@@ -278,10 +278,10 @@ A new version starts a stateless service's new replicas beside the running ones,
 which stop once the new ones are `healthy`: with a
 [health check](#health-check) once they pass it, without one once their
 processes run, even before the application answers. A singleton's previous
-replica stops first, but not before a volume that the new version declares is
-ready. A new version that runs what an earlier one does, the resolved values of
-its references included, keeps the replicas that the earlier one still has and
-starts only the ones it lacks.
+replica [stops](#stopping-instances) first, but not before a volume that the new
+version declares is ready. A new version that runs what an earlier one does, the
+resolved values of its references included, keeps the replicas that the earlier
+one still has and starts only the ones it lacks.
 
 A service's change is completed once as many of its instances are `healthy` as
 its replica count and those that a lower count drops are removed. Instances of
@@ -323,6 +323,33 @@ life. The platform can move an instance to another node or place it again,
 and the instance keeps its key. The instances that a new version or a scale-up
 starts have new keys.
 
+### Stopping instances
+
+The platform stops an instance when a new version replaces it, a lower replica
+count drops it, it moves to another node, its service is deleted, or the account
+has [no credit](/#credit) left:
+
+1. The container's main process gets the image's stop signal: the Dockerfile's
+   `STOPSIGNAL`, or `SIGTERM` without one. The instance leaves routing at the
+   same time. Its open connections stay, so the application can finish the
+   requests it has, and for a few seconds a new connection can still arrive.
+2. When the main process exits, the container ends. If it still runs 30 seconds
+   after the signal, `SIGKILL` ends every process in the container. The 30
+   seconds are fixed. A restart for a failed [health check](#health-check)
+   leaves 10.
+
+The main process has the process ID 1, and Linux passes it only the signals that
+it handles. An application without a handler for the stop signal runs on and is
+killed after the 30 seconds. So is one that a shell starts, from a script or
+from a `CMD` that isn't a list, since the shell gets the signal in its place.
+Start it there with `exec`, as in `exec node server.js`.
+
+While it stops, an instance is `terminating`. It keeps its volume, its network
+and its logs, and its CPU and memory are billed until it has ended. Its
+[SSH](#ssh) connections, execs and terminals end with the signal. A singleton's
+next replica starts once the previous one has ended, so the time that takes is
+downtime. When a node fails, its instances can end without the signal.
+
 ### Logs
 
 The platform keeps what each instance writes to stdout and stderr, line by
@@ -334,10 +361,10 @@ it, each with its last 8 MiB of output. An instance whose container never
 started has no run.
 
 Logs belong to the instance's placement on its node and are removed with it:
-when a new version replaces the instance, and when a scale-down, a pause at zero
-replicas or the service's deletion removes it. When the
-platform moves an instance to another node, or places it again after its
-container kept failing, the instance's runs start over.
+when a new version replaces the instance, and when a scale-down or the service's
+deletion removes it. When the platform moves an instance to another node, or
+places it again after its container kept failing, the instance's runs start
+over.
 
 ### SSH
 
@@ -409,7 +436,7 @@ command as it does on a disconnect, and no outcome is reported:
 |---|---|
 | `exited` | The command ended by itself, with its exit status, 128 + n for a command ended by signal n. |
 | `timeout` | The platform stopped the command at its timeout. |
-| `container_stopped` | The instance's container stopped while the command ran, through a crash, a failed health check, a deployment, a pause or the instance's removal. |
+| `container_stopped` | The instance's container stopped while the command ran, through a crash, a failed health check, a deployment or the instance's removal. |
 | `start_failed` | The process could not be started: the program was not found on the container's `PATH`, the program is not executable, or the process could not be started otherwise. |
 
 After `timeout` and `container_stopped`, the outcome carries the status the
@@ -459,7 +486,7 @@ first; the platform then stops its program, and no outcome is reported:
 | `exited` | The program ended by itself, with its exit status, 128 + n for a program ended by signal n. |
 | `idle` | The platform ended it after 15 minutes without input. |
 | `deadline` | The platform ended it at its 1-hour limit. |
-| `container_stopped` | The instance's container stopped while it ran, through a crash, a failed health check, a deployment, a pause or the instance's removal. |
+| `container_stopped` | The instance's container stopped while it ran, through a crash, a failed health check, a deployment or the instance's removal. |
 | `start_failed` | The process could not be started, for the same reasons as an exec's. |
 
 A terminal is refused when an exec is refused with the instance's state, at
