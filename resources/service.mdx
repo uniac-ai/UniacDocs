@@ -212,13 +212,14 @@ port lets its visitors write these headers themselves.
 
 ### Outgoing connections
 
-Every container can open connections to any public IPv4 address, over TCP and
-UDP, whatever its service declares. They leave from an address that other
-customers' containers share and that can change, and two replicas can have
-different ones. So a firewall that admits such an address admits those containers
-too, and a site that limits requests by address counts them together. Email goes
-out through a mail provider, on port 465 or 587 or over HTTPS, since mail that
-leaves from a shared address is often refused as spam.
+Every container can open outbound connections (egress) to any public IPv4
+address, over TCP and UDP, whatever its service declares. They leave from an IP
+address that isn't static: other customers' containers share it, it can change,
+and two replicas can have different ones. So a firewall or allowlist that admits
+such an address admits those containers too, and a site that limits requests by
+address counts them together. Email goes out through a mail provider, on port 465
+or 587 or over HTTPS, since mail that leaves from a shared address is often
+refused as spam.
 
 ## Environment and references
 
