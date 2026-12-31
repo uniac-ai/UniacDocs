@@ -189,6 +189,7 @@ takes requests and WebSockets:
 |---|---|---|
 | Visitor's HTTP version | 1.1, 2 or 3 | 1.1 or 2 |
 | `http://` in place of `https://` | Served | Redirected to `https://` |
+| Request headers | About 60 KiB in all, on at most 90 lines | About 60 KiB in all, on at most 90 lines |
 | Request body | At most 100 MiB; a larger one is answered `413` | Of any size |
 | Time for the answer, a stream or a download included | 60 seconds | 60 seconds |
 | WebSocket | Closed after 2 minutes without traffic | Closed after 5 minutes without traffic |
@@ -204,6 +205,10 @@ such as server-sent events, reaches the visitor as it is written, unless the
 [cache](/resources/domain#caching) keeps it. `Host` is the name that the visitor
 asked for, and `X-Forwarded-Proto` the scheme, `https` or `http`.
 
+A request with headers above either limit is refused with `431`, or over HTTP/2
+without an answer. An application's own server can answer `431` earlier: Node.js
+takes 16 KiB unless it is set higher.
+
 The last entry of `X-Forwarded-For` is the visitor's address, which Uniac's edge
 adds. The entries before it, and an `X-Real-IP`, are what the visitor sent. In an
 application's settings, that is one trusted proxy. Where they take a list of
@@ -212,13 +217,14 @@ port lets its visitors write these headers themselves.
 
 ### Outgoing connections
 
-Every container can open connections to any public IPv4 address, over TCP and
-UDP, whatever its service declares. They leave from an address that other
-customers' containers share and that can change, and two replicas can have
-different ones. So a firewall that admits such an address admits those containers
-too, and a site that limits requests by address counts them together. Email goes
-out through a mail provider, on port 465 or 587 or over HTTPS, since mail that
-leaves from a shared address is often refused as spam.
+Every container can open outbound connections (egress) to any public IPv4
+address, over TCP and UDP, whatever its service declares. They leave from an IP
+address that isn't static: other customers' containers share it, it can change,
+and two replicas can have different ones. So a firewall or allowlist that admits
+such an address admits those containers too, and a site that limits requests by
+address counts them together. Email goes out through a mail provider, on port 465
+or 587 or over HTTPS, since mail that leaves from a shared address is often
+refused as spam.
 
 ## Environment and references
 
