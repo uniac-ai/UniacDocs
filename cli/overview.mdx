@@ -423,8 +423,8 @@ first time:
 - run: |
     npx -y @uniac/cli@0.3.65 deploy --no-start --project my-app --create-if-missing
     npx -y @uniac/cli@0.3.65 env set api --project my-app <<VALUES
-    STRIPE_API_KEY=$STRIPE_API_KEY
-    SENTRY_DSN=$SENTRY_DSN
+    STRIPE_API_KEY='$STRIPE_API_KEY'
+    SENTRY_DSN='$SENTRY_DSN'
     VALUES
     npx -y @uniac/cli@0.3.65 deployment start --project my-app
   env:
@@ -433,7 +433,9 @@ first time:
     SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
 ```
 
-- A pair of quotes around a whole value is taken off.
+- In single quotes, a value arrives exactly as it is, with a `$`, a `#`, a `\` or a
+  `'` in it too. The shell puts the secret in between them all the same, but only
+  below `<<VALUES` without quotes.
 - A value of several lines stands between a line `NAME<<END` and a line `END`, with
   any word in place of `END`.
 - Empty lines and lines that begin with `#` are passed over.
