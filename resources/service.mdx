@@ -129,7 +129,7 @@ Each entry of a service's `public_ports` declares one:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `port` | Yes | The application's listen port, 1 to 65535, as a number truncated toward zero. |
+| `port` | Yes | The application's listen port, a whole number from 1 to 65535. |
 | `type` | Yes | `http` or `tcp`. A service can have one of each. |
 | `access` | No | For `http`: `public` or `private`, `public` when absent. A [private address](/resources/domain#private-addresses) lets in only the account that owns the project. |
 
