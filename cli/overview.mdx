@@ -437,7 +437,12 @@ first time:
   `'` in it too. The shell puts the secret in between them all the same, but only
   below `<<VALUES` without quotes.
 - A value of several lines stands between a line `NAME<<END` and a line `END`, with
-  any word in place of `END`.
+  any word in place of `END`. So does one that holds a quote, a space and a `#` in a
+  row.
+- Without single quotes, a line is refused that other programs read differently in a
+  `.env` file: with a comment behind its value, with text behind a closing quote,
+  with `$$`, with a `$` and the name of another of the variables, or with a `\` in
+  double quotes. The message names all such lines at once.
 - Empty lines and lines that begin with `#` are passed over.
 - A name without a value, or one that stands twice, is refused, and nothing changes.
   No message quotes a line.
