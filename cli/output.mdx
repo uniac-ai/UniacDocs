@@ -605,7 +605,7 @@ A successful `service env set` prints the first line below, then a line for each
 service that refers to the variable, and what the next deployment keeps:
 
 ```text
-Version 8 of api is up, with the new value of STRIPE_API_KEY.
+Version 8 of api in project shop is up, with the new value of STRIPE_API_KEY.
 service web refers to api.STRIPE_API_KEY and may still have the old value. `uniac service env refresh web` gives it the present one.
 The next `uniac deploy` keeps this only where uniac.yaml states the variable without a value, as `STRIPE_API_KEY: ~`.
 ```
@@ -614,8 +614,8 @@ Where the new version isn't up after five minutes, the first line is left out, a
 an error block follows the others.
 
 After `service env refresh`, the first line is
-`Version 8 of web is up, with what its variables refer to now.` Where the service
-has the values already, either prints
+`Version 8 of web in project shop is up, with what its variables refer to now.`
+Where the service has the values already, either prints
 `Service web runs with this already; nothing was changed.`
 
 ## Deletion output
