@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.63.
+This reference describes release 0.3.64.
 
 ## Invocation
 
@@ -87,10 +87,17 @@ project as starting from the root. Without a workspace, the nearest ancestor
 `uniac.yaml` that declares `workspace` can contain it; discovery reads the
 others' top-level keys alone.
 
+A directory that is [linked](#project-selection) and has no `uniac.yaml` is a
+project of its own, with the directories below it that have none either, unless a
+workspace above includes it. Commands that need no `uniac.yaml` act there on the
+project that it is linked to, whatever file lies above. `plan` and `deploy` report
+the missing file.
+
 These commands validate workspace membership: an unlisted manifest below a
-workspace and a nested workspace are errors. `plan` and `deploy` alone read and
-validate what the manifests declare, and require deployable workloads and
-buildable sources. Docker is a requirement of `deploy` alone.
+workspace, and a workspace that includes another one or a part of it, are errors.
+`plan` and `deploy` alone read and validate what the manifests declare, and
+require deployable workloads and buildable sources. Docker is a requirement of
+`deploy` alone.
 
 ## Project selection
 
@@ -117,7 +124,9 @@ The command fails when nothing matches, the text is one project's name and
 another one's slug, the account has no projects, or nobody picks one, as
 without a terminal.
 
-Linking writes or replaces `.uniac/deploy.json` at the owning project root:
+Linking writes or replaces `.uniac/deploy.json` at the owning project root. In a
+linked directory without a `uniac.yaml`, it replaces the file that is there, also
+one that cannot be read. The file has these fields:
 
 | Field | Meaning |
 |---|---|
@@ -126,8 +135,8 @@ Linking writes or replaces `.uniac/deploy.json` at the owning project root:
 | `gateway_url` | The project gateway used for image uploads and deployment requests. |
 | `platform_url` | The platform API origin used for credentials and observations. |
 
-All workspace packages share the root's binding; a binding file in a member or
-on the path below the root is an error, even when it matches the root binding.
+All workspace packages share the root's binding; a binding file in a member, below
+it or on the path to it is an error, even when it matches the root binding.
 Relinking from any member changes the owner's binding for subsequent
 operations; remote services stay where they are. Each operation captures its
 destination when it starts, so a concurrent relink applies to later
@@ -179,12 +188,12 @@ checked-out files to the project `my-app`, which its first run creates. A
 the whole file from a secret of the repository.
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.63 deploy --project my-app --create-if-missing
+- run: npx -y @uniac/cli@0.3.64 deploy --project my-app --create-if-missing
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.63`, each run
+The step names the release of the CLI it runs. Without `@0.3.64`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.

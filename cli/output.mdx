@@ -47,6 +47,17 @@ begins with `::warning::`, and GitHub shows it on the run's page. The line is a
 warning: the command runs as it would without it, with the same stdout and exit
 code, whether it succeeds or fails.
 
+## Unknown commands and options
+
+A command or an option that the running release does not have ends with exit code
+2, or with the code that `ssh` and `exec` have for a failure of their own. stderr
+names the nearest one, if there is one, and the release, and then prints the help:
+
+```text
+uniac: unknown subcommand "projects". Did you mean `uniac project list`?
+This is uniac 0.3.64. If `npm view @uniac/cli version` prints a newer one, that may have it.
+```
+
 ## Refused for now
 
 When the platform answers a request with HTTP 429, or a read with HTTP 503, and
@@ -728,7 +739,7 @@ Every command but `ssh` and `exec` ends with one of these exit codes:
 | 4 | `not_linked` | Neither a named project nor a binding, a named project that the account does not have, a text that names one project and is another one's slug, a named project without `UNIAC_PLATFORM_URL` in a directory bound on another platform than the default one, a bound project that is absent or does not match the binding, a binding that cannot be read or written, a conflict between the binding and `UNIAC_PLATFORM_URL`, or, for the picker of `deploy` and `link`, no projects, no terminal, `--yes` or no answer. Without a usable credential, a missing binding exits 3. `plan` exits 0 when there is neither a named project nor a binding. |
 | 5 | `manifest` | Local project ownership, description validation or deployment-shape failure, including a missing `uniac.yaml` where the command needs one, one that `init` finds there already, a missing build directory or Dockerfile, a route to a service that neither the description nor the project has, or with `--destructive` to one that the description does not declare, and another type for a service the project runs. |
 | 6 | `build` | Docker daemon, image-pull or build failure. |
-| 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. |
+| 7 | `push` | Image upload failure, whatever the image registry answered, a rejected credential and HTTP 5xx included, or an uploaded image whose digest cannot be read. An upload that gets no answer is tried three times before that. |
 | 8 | `deploy_failed` | The platform refused a request or a read, a newer deployment declares something else for a service or route that this one was still changing, another change to one of these ended it, or something else changed the project three times while `deploy` built. The message gives the reason. |
 | 9 | `unreachable` | A transport error, or HTTP 502, 503, 504, 507, 521, 522, 523 or 530, on a platform request, or an instance's logs that stayed unavailable through five minutes of retries. |
 | 10 | `pending` | `deploy` saw no change of its deployment complete for five minutes while one of its own was open, or was interrupted while it created or followed the deployment, or a declared service, changed or not, has no instance that takes traffic; `service delete` or `volume delete` stopped observing after five minutes or was interrupted; or another command was interrupted before the platform answered a change. What the platform accepted goes on by itself, and `uniac deployment show`, `uniac status` or the dashboard shows where it stands. A deployment whose instances do not become `healthy` stays in progress, and their [reasons](#instance-reasons) say why. |
