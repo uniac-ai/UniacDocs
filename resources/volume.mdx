@@ -17,9 +17,10 @@ composition](/composition/yaml#example-composition) has a volume for Redis.
 
 The resulting project-scoped name is `<service>.<name>`, up to 127 characters.
 
-A new volume contains the directory `lost+found`. A program that starts only
-in an empty directory, as Postgres does, keeps its data in one below the mount
-path, which it creates:
+The top directory of a new volume has the mode `0777`, so a container can write
+to it as whatever user its image sets. It contains the directory `lost+found`: a
+program that starts only in an empty directory, as Postgres does, keeps its data
+in one below the mount path, which it creates:
 
 ```yaml
   db:
@@ -70,10 +71,10 @@ larger than the volume's size, and the platform retries the growth until it is
 made. A volume whose storage is still being created takes the largest size
 declared for it.
 
-In the dashboard, a volume's window requests a size without a deployment.
-**Grow** takes a size at or above the volume's size. **Withdraw**, offered
-while a growth is pending, requests the volume's own size, which withdraws
-the growth.
+In the dashboard, **Grow** in a volume's window takes a larger size. A volume
+that a service holds grows with the next **Deploy** there, and any other at once.
+**Cancel growth**, offered while a growth is pending, requests the volume's own
+size, which withdraws the growth.
 
 ### States
 
