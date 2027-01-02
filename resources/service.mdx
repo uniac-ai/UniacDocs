@@ -336,8 +336,12 @@ environment.
 
 A reference resolves when a new version of the declaring service is made,
 against the referenced services' newest versions at that moment; the version
-keeps the resolved values. A variable whose referenced service has no version yet
-is omitted with a warning and filled in by the next version.
+keeps the resolved values. A variable that refers to another service's variable is
+left out while that service runs without it, as when
+`uniac deployment update <service>` took only one of the two from the file. A
+`warning` from `uniac deploy`, `uniac deployment start` or `uniac status` names it
+only until the version is up. `uniac deploy` takes both from the file, and fills it
+in.
 
 When a deployment gives a variable another value, each service with a variable
 that refers to it gets a new version in the same deployment, after the service
