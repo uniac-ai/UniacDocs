@@ -38,7 +38,7 @@ These are the fields of [`uniac.yaml`](/composition/yaml), whose
 | `vcpu` | No | 1 to 4 whole vCPUs per container. Omitted, the service keeps its current vCPUs, and a new service gets 1. [Size](#size). |
 | `memory_mib` | No | 512 to 16384 MiB per container, a whole number. Omitted, the service keeps its current memory, and a new service gets 512 MiB. [Size](#size). |
 | `volumes` | No | [Durable storage](/resources/volume) for a singleton service: a list of at most one volume. |
-| `replicas` | No | Running container count: an integer from 0 to 4 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
+| `replicas` | No | Running container count: an integer from 0 to 5 for a stateless service, 0 or 1 for a singleton. Omitted, the service keeps its current count, zero included, and a new service runs one. |
 | `health_check` | No | The HTTP request that tells whether a container can take connections: [Health check](#health-check). Omitted, the service has none, whatever `HEALTHCHECK` its image declares, and a deployment removes the one it had. |
 | `public_ports` | No | All of the service's [public endpoints](#public-endpoints), as a list. A [route](/resources/domain#routes) is declared on its own. |
 
@@ -129,7 +129,7 @@ Each entry of a service's `public_ports` declares one:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `port` | Yes | The application's listen port, 1 to 65535, as a number truncated toward zero. |
+| `port` | Yes | The application's listen port, a whole number from 1 to 65535. |
 | `type` | Yes | `http` or `tcp`. A service can have one of each. |
 | `access` | No | For `http`: `public` or `private`, `public` when absent. A [private address](/resources/domain#private-addresses) lets in only the account that owns the project. |
 
@@ -229,27 +229,82 @@ refused as spam.
 ## Environment and references
 
 Environment variables provide runtime configuration to a service's containers,
-beside the environment defaults of the image. Each declared variable has a
-name and a plaintext string value, which can contain [references](#references)
-to the service's own configuration or to another service declared in the same
-package. Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
+beside the environment defaults of the image. An entry of `env` takes one of
+these forms:
+
+| Entry | Meaning |
+|---|---|
+| `NAME: value` | This value: text, which can contain [references](#references) to the service's own configuration or to another service declared in the same package. |
+| `NAME: ~` | The service must have a value, which is given outside the file. A deployment keeps it. |
+| `NAME: { write_only: true }` | The same for a [write-only variable](#write-only-variables), whose value no read shows. |
+| `NAME: { write_only: true, value: "…" }` | A write-only variable with this value, for a file that a program writes. |
+
+Names match `^[A-Za-z_][A-Za-z0-9_]*$`; `host` is reserved for the
 builtin reference. A service accepts at most 64 declared variables, with names
 up to 128 characters and values up to 4096 characters. One deployment holds every
-service and route of the project, the variables' values included: at most 1 MiB
-as JSON, with at most 50,000 opening brackets, `[` and `{` counted together. A
-larger one is refused with `The body is over 1 MiB.`, and nothing changes.
+service and route of the project, the variables' values included, those that it
+keeps too: at most 1 MiB as JSON, with at most 50,000 opening brackets, `[` and
+`{` counted together. A larger one is refused with a message that begins with
+`The body is over 1 MiB`, and nothing changes.
 
-Declared values are stored with the deployment as written, and the dashboard
-shows the newest version's. Only `${{…}}` references are replaced, not a shell's
-`${STRIPE_KEY}`. A secret is in `uniac.yaml` as its value, and that file stays
-out of version control: `uniac deploy` reads it from the directory.
+A value that is not write-only is stored with the deployment as written, and the
+dashboard shows the newest version's. Only `${{…}}` references are replaced, not
+a shell's `${STRIPE_KEY}`.
 
-A service's variables can also be changed in the dashboard. The change makes a
-new version, with everything else as in the service's newest one, whose
-instances replace the running ones. The next `uniac deploy`
-[compares](#runtime-and-deployment-versions) the declaration with that version:
-when the variables differ, it sets exactly the declared ones, and when the
-declaration holds the same change, the service stays as it is.
+A variable declared without a value keeps the one that the deployment under way
+has yet to give it, and otherwise the one that the service has. When there is
+none, the deployment is refused before it changes anything, and names the
+variable. A value [goes in](/cli/overview#values-of-variables) before the start.
+Once a service has its values, a deployment from anywhere keeps them, so neither
+the file nor a job that deploys it holds a secret.
+
+A service's variables can also be changed in the dashboard, or with
+[`uniac service env set`](/cli/overview#values-of-a-running-service). The change
+makes a new version, with everything else as in the service's newest one, whose
+instances replace the running ones. The next
+`uniac deploy` [compares](#runtime-and-deployment-versions) the declaration with
+that version. It keeps the values of the variables declared without one, sets
+those that the declaration gives, and removes every other variable. When nothing
+differs, the service stays as it is.
+
+### Write-only variables
+
+A password or a key is a write-only variable:
+
+```yaml
+env:
+  STRIPE_API_KEY: { write_only: true }
+```
+
+The service's containers get its value, and the API, the dashboard and the
+CLI show only that the variable is there. What runs in the service can read it,
+so a [shell](/cli/overview#shells-commands-and-ports) or an [exec](#exec) in it
+can too, and so can an image deployed to it.
+
+The value is deleted with its service. Whatever else depends on it, such as a
+database whose [volume stays](/resources/volume#lifecycle), then needs a copy
+that was kept elsewhere.
+
+The value is 1 to 4096 characters and reaches the containers as it is given: a
+`${{…}}` in it is not a reference. Another variable can refer to a write-only one,
+such as `${{db.POSTGRES_PASSWORD}}`. It then contains the value, and shows the
+reference.
+
+A variable changes its kind with its declaration:
+
+- **To write-only,** by `write_only: true`. The variable keeps the value that it
+  had until then, and the service gets a new version. Whoever could read the
+  project, or a file that held the value, may know it, so replace a secret that
+  was an ordinary value once. A value that is empty or
+  contains a reference is not kept: the variable then needs a new one.
+- **To an ordinary one,** by `NAME: value` alone, which gives it that value.
+  `NAME: ~` leaves a write-only variable write-only.
+
+`uniac deploy`, `uniac env` and `uniac service env` need release 0.3.65 of the CLI or later for a
+project with a write-only variable, in a deploy job too.
+
+When two deployments give a variable different values at once, the last one
+counts.
 
 ### References
 
@@ -281,12 +336,20 @@ environment.
 
 A reference resolves when a new version of the declaring service is made,
 against the referenced services' newest versions at that moment; the version
-keeps the resolved values. A deployment compares a service's declared values as
-written, so a reference whose value changes elsewhere leaves the declaration
-unchanged: the service picks up a new or changed value from another service with
-its own next version, which a change to its own declaration makes. A variable
-whose referenced service has no version yet is omitted with a warning and filled
-in by the next version.
+keeps the resolved values. A variable whose referenced service has no version yet
+is omitted with a warning and filled in by the next version.
+
+When a deployment gives a variable another value, each service with a variable
+that refers to it gets a new version in the same deployment, after the service
+that has the new value. That goes on through other services, holds for a
+write-only variable's new value too, and includes services that the file doesn't
+declare. `uniac plan` names each one with the
+[reason](/cli/output#plan-output). A variable that is removed, or that becomes
+write-only with the value it has, gives no other service a new version.
+
+`uniac service env set` changes one service alone. Another one that refers to the
+variable keeps the old value until it gets a new version, which
+`uniac service env refresh <service>` makes.
 
 ## Size
 
@@ -322,15 +385,16 @@ written, with the service's newest version:
 
 | The declaration, against that version | Result |
 |---|---|
-| Unchanged | No version is made. One that is still starting goes on starting. |
+| Unchanged, and so is each value that it [refers to](#resolution) | No version is made. One that is still starting goes on starting. |
 | Only `replicas` or `public_ports` changed | Applied to that version in place: its running replicas stay, and only those the new count adds or removes start or stop. |
 | Only a larger volume `size_gb` | The volume [grows](/resources/volume#growth) while the service runs; its replicas stay. |
-| The image, start command, environment, size, health check or volume changed | A new version, which replaces the running replicas. |
+| The image, start command, environment, size, health check or volume changed, or a value that a variable refers to | A new version, which replaces the running replicas. |
 
 A deployment leaves a service with exactly the public endpoints and variables
 of its declaration, and removes the others, such as a variable set in the
 dashboard. A service that no declaration names
-[stays as it is](/#project-lifetime). `uniac plan` prints beforehand what a
+[stays as it is](/#project-lifetime), unless one of its variables refers to a
+value that changes. `uniac plan` prints beforehand what a
 deployment [would change](/cli/overview#planning-and-deployment).
 
 A new version starts a stateless service's new replicas beside the running ones,

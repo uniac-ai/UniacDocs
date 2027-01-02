@@ -5,7 +5,7 @@ description: "The commands of the uniac CLI: planning and deploying an applicati
 
 `npm install -g @uniac/cli` installs the `uniac` command with Node 18+.
 `npx -y @uniac/cli …` runs the same command without a global installation.
-This reference describes release 0.3.64.
+This reference describes release 0.3.65.
 
 ## Invocation
 
@@ -22,7 +22,7 @@ its exit code.
 | `uniac project create <name>` | Create a remote project. |
 | `uniac project list` | Print the account's projects, and which one the directory is linked to. |
 | `uniac link [-C <path>] [name-or-slug]` | Create or replace the owning project's remote binding. |
-| `uniac deploy [--destructive] [--yes] [--create-if-missing] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--destructive`, also delete what it does not declare; with `--create-if-missing`, create the named project first if it is not there. |
+| `uniac deploy [--no-start] [--destructive] [--yes] [--create-if-missing] [--project <name>] [--dir <path>]` | Build and deploy every declaration in the owning project; with `--no-start`, [prepare it](#a-deployment-step-by-step) and start nothing; with `--destructive`, also delete what it does not declare; with `--create-if-missing`, create the named project first if it is not there. |
 | `uniac status [--project <name>] [--dir <path>] [service]` | Read a project's state, or one named service. |
 | `uniac logs <service> [--instance <id>] [-f] [--previous] [--tail <n>] [--since <time>] [--timestamps] [--project <name>] [--dir <path>]` | Print what a service's instances write. |
 | `uniac ssh [-t] [-L <forward>] [-N] [--instance <id>] [--project <name>] [--dir <path>] <service> [--] [<command> [<arg>...]]` | Open a [shell](#shells-commands-and-ports) in an instance of a service, run one command there, or lead ports of this machine to it. |
@@ -31,6 +31,10 @@ its exit code.
 | `uniac exec <service> [--instance <id>] [-i] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run one command of at most [120 seconds](/resources/service#exec) in an instance of a service. |
 | `uniac exec -it <service> [--instance <id>] [--project <name>] [--dir <path>] -- <command> [<arg>...]` | Run a command in a terminal, for at most [an hour](/resources/service#terminal), in an instance of a service. |
 | `uniac env <service> [--project <name>] [--dir <path>]` | Print a service's variables. |
+| `uniac env set <service> [<NAME>[=<value>]...] [--write-only] [--deployment <id>] [--project <name>] [--dir <path>]` | Give variables of a service [values](#values-of-variables) in a deployment that is not started. |
+| `uniac build <service>... [--deployment <id>] [--project <name>] [--dir <path>]` | Make images of services and put them into a deployment that is not started. |
+| `uniac service env set <service> <NAME>[=<value>]... [--write-only] [--project <name>] [--dir <path>]` | Give variables of a [running service](#values-of-a-running-service) new values at once. |
+| `uniac service env refresh <service> [--project <name>] [--dir <path>]` | Give a running service what its variables refer to now. |
 | `uniac service delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a service from the project. |
 | `uniac volume delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a volume and its data from the project. |
 | `uniac project delete <name> [--silent]` | Delete a remote project and everything in it. |
@@ -51,8 +55,12 @@ its exit code.
 | `uniac route purge <name> [--project <name>] [--dir <path>]` | Purge what the edge's cache holds of a route's hostnames. |
 | `uniac route token <name> [--hostname <hostname>] [--expires <hours>h\|<days>d] [--project <name>] [--dir <path>]` | Make a token that lets a program in to a [private](/resources/domain#private-addresses) hostname. |
 | `uniac route delete <name> [--project <name>] [--dir <path>] [--silent]` | Delete a route from the project. |
-| `uniac deployment list [--project <name>] [--dir <path>]` | Print the project's deployments, newest first. |
-| `uniac deployment show [<id>] [--project <name>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the newest one's. |
+| `uniac deployment create [--empty] [--json] [--project <name>] [--dir <path>]` | Begin a deployment [step by step](#a-deployment-step-by-step), with the project as it runs. |
+| `uniac deployment update [<name>...] [--json] [--deployment <id>] [--project <name>] [--dir <path>]` | Take what `uniac.yaml` declares into it. |
+| `uniac deployment start [--destructive] [--yes] [--deployment <id>] [--project <name>] [--dir <path>]` | Bring it live. |
+| `uniac deployment discard [<id>] [--project <name>] [--dir <path>]` | Throw it away. |
+| `uniac deployment list [--project <name>] [--dir <path>]` | Print the project's deployments: those that are not started, then the others, newest first. |
+| `uniac deployment show [<id>] [--json] [--project <name>] [--dir <path>]` | Print each change of a deployment and how far it is; without an id, the one set up from this directory, or else the newest. |
 | `uniac approval list [--phase <phase>]` | Print the account's approvals and their decisions. |
 | `uniac token create <name> [--expires <days>d\|never]` | Create an [API token](/cli/authentication#api-tokens) and print it once. |
 | `uniac token list` | Print the account's API tokens and when each ends. |
@@ -78,8 +86,8 @@ package.
 ## Local project ownership
 
 The commands that work on a local project find it from their starting
-directory: `plan`, `deploy`, `link`, `status`, `logs`, `ssh`, `exec`, `env`, the
-`route` and `deployment` commands, `service delete` and `volume delete`. A
+directory: `plan`, `deploy`, `build`, `link`, `status`, `logs`, `ssh`, `exec`,
+`env`, the `route`, `deployment` and `service` commands and `volume delete`. A
 containing [workspace](/composition/yaml#workspaces-and-packages) owns its included
 packages, so starting from a member or its subdirectory selects the same
 project as starting from the root. Without a workspace, the nearest ancestor
@@ -90,16 +98,16 @@ others' top-level keys alone.
 A directory that is [linked](#project-selection) and has no `uniac.yaml` is a
 project of its own, with the directories below it that have none either, unless a
 workspace above includes it. Commands that need no `uniac.yaml` act there on the
-project that it is linked to, whatever file lies above. `plan` and `deploy` report
-the missing file.
+project that it is linked to, whatever file lies above. `plan`, `deploy`,
+`build` and `deployment update` report the missing file.
 
 These commands validate workspace membership: it is an error to start in a
 directory whose `uniac.yaml` the workspace above
 [does not list](/composition/yaml#workspaces-and-packages), and for a workspace to
 include another one or a part of it.
-`plan` and `deploy` alone read and validate what the manifests declare, and
-require deployable workloads and buildable sources. Docker is a requirement of
-`deploy` alone.
+`plan`, `deploy`, `build` and `deployment update` alone read and validate what the
+manifests declare, and require deployable workloads and buildable sources. Docker
+is a requirement of `deploy` and `build` alone.
 
 ## Project selection
 
@@ -144,8 +152,8 @@ operations; remote services stay where they are. Each operation captures its
 destination when it starts, so a concurrent relink applies to later
 operations.
 
-The commands that act on a project (`deploy`, `status`, `logs`, `ssh`, `exec`,
-`env`, `plan`, the `route` and `deployment` commands, `service delete` and
+The commands that act on a project (`deploy`, `build`, `status`, `logs`, `ssh`,
+`exec`, `env`, `plan`, the `route`, `deployment` and `service` commands and
 `volume delete`) take it from the first of these that is set:
 
 1. `--project <name>`
@@ -157,8 +165,8 @@ The first two name it by its name, its slug or its gateway URL, as `link`,
 account's projects, on the platform that `UNIAC_PLATFORM_URL` selects. One that
 the account does not have fails with `not_linked`, and so does a text that is
 one project's name and another one's slug. A named project needs no binding and
-leaves the one of the directory as it is, and only `deploy` and `plan` then need
-a `uniac.yaml`. In a directory that is bound to a project on another platform
+leaves the one of the directory as it is, and only `deploy`, `plan`, `build` and
+`deployment update` then need a `uniac.yaml`. In a directory that is bound to a project on another platform
 than the default one, naming the project to act on requires
 `UNIAC_PLATFORM_URL`, for `project delete` and `usage --project` too.
 
@@ -185,17 +193,21 @@ nothing.
 `--project` and an [API token](/cli/authentication#api-tokens) in
 `UNIAC_ACCESS_TOKEN` stand in for the binding and the login where an agent or a
 program runs without a person. This step of a GitHub Actions job deploys the
-checked-out files to the project `my-app`, which its first run creates. A
-`uniac.yaml` with secrets isn't in the checkout: a step before this one writes
-the whole file from a secret of the repository.
+checked-out files to the project `my-app`, which its first run creates:
 
 ```yaml
-- run: npx -y @uniac/cli@0.3.64 deploy --project my-app --create-if-missing
+- run: npx -y @uniac/cli@0.3.65 deploy --project my-app --create-if-missing
   env:
     UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
 ```
 
-The step names the release of the CLI it runs. Without `@0.3.64`, each run
+The step needs none of the application's secrets. `uniac.yaml` names them as
+[write-only variables](/resources/service#write-only-variables) without a value,
+and the services keep the values they have. Only a service's first deployment
+needs them, [before its start](#values-of-variables). Without them, `deploy`
+creates no project and names what is missing.
+
+The step names the release of the CLI it runs. Without `@0.3.65`, each run
 of the job takes the newest release, which can read another
 [file version](/composition/yaml#file-version) than the project's. `uniac plan`
 with a newer release shows whether it reads the file before the step names it.
@@ -256,7 +268,8 @@ A hostname that a declared route takes from another one is reported as moving. A
 route left without a hostname is deleted, as is one whose service the project
 does not have. A service also loses a variable, a start command or a health check
 that it no longer declares, and only `plan` names these beforehand, with
-`removed` after the name.
+`removed` after the name. A variable that becomes write-only with the value it
+has is named too.
 
 `deploy --destructive` makes the project what the description declares: it also
 deletes every service and route that no package declares, however it was made.
@@ -333,6 +346,139 @@ A route whose domain the account does not have is deployed too, and the report
 names that domain with the commands that add it. Deployment waits on no
 hostname, and [reports](/cli/output#domains-routes-and-approvals) where each
 stands.
+
+## A deployment step by step
+
+`deploy` begins a deployment, writes what the description declares into it, builds
+the images, and starts it. Each step is also a command of its own, for a pipeline
+that puts something in between, or to deploy one service while another one is not
+ready:
+
+```bash
+uniac deployment create        # begins with the project as it runs
+uniac deployment update api    # takes api from uniac.yaml, with the routes that lead to it
+uniac build api                # makes its image
+uniac deployment start         # brings it live
+```
+
+Nothing that runs changes before the start. The platform keeps such a deployment
+for 7 days after its last change.
+
+| Step | What to know |
+|---|---|
+| `deployment create` | Begins with the services and routes that the project runs. `--empty` begins with none: what is not put into it is deleted by its start. |
+| `deployment update [<name>...]` | Takes the named services and routes from `uniac.yaml`, or all of it. The rest of the deployment stays. A service that runs keeps its image, also when its code has changed. |
+| `build <service>...` | Makes the image of each named service and puts it into the deployment as soon as it is ready. |
+| `env set <service> <NAME>` | Gives a variable of any service in the deployment a [value](#values-of-variables). It needs no `uniac.yaml` and no build. |
+| `deployment show` | Prints what the deployment changes, what it still needs, and what it was given. |
+| `deployment start` | Exits 2 while something is missing. When the deployment would delete a service or a route, it exits 2 without `--destructive`. In a terminal, `--destructive` asks for the project's name, unless `--yes` is given. It then waits as `deploy` does. |
+| `deployment discard` | Throws the deployment away. |
+
+The commands act on the deployment that was last set up from the same directory,
+for the same project, which `.uniac/setup.json` keeps. `--deployment <id>` names
+another one.
+
+When the project changes after a deployment was set up, `deployment start` exits
+`deploy_failed` and names the command that brings the deployment to the project as
+it is now. Images and values that it was given stay. `deploy` leaves a deployment
+that is set up as it is.
+
+## Values of variables
+
+A variable can be
+[declared without a value](/resources/service#environment-and-references): as
+`NAME: ~`, or as `NAME: { write_only: true }` when no read may show it. It then
+keeps the value its service has. When the service has none, `deploy`
+[names](/cli/output#missing-values) every variable that lacks one, with the
+commands that give it, and exits 2 before Docker or image work.
+
+A new service gets its values between the build and the start:
+
+```bash
+uniac deploy --no-start
+pass show stripe/live | uniac env set api STRIPE_API_KEY
+uniac deployment start
+```
+
+`deploy --no-start` prepares everything that the description declares, with its
+images, and starts nothing. `env set` puts a value into that deployment, and
+`deployment start` brings it live. From then on `deploy` alone keeps the value, so
+a job that deploys needs none of the secrets. A service that runs already gets a
+missing value [at once](#values-of-a-running-service), without a build.
+
+`env set <service> <NAME>` asks for the value in a terminal and does not show what
+is typed. Without a terminal, it takes the value from standard input, up to its
+end and without a last line break. It does so for a variable that is write-only,
+also where only the directory's `uniac.yaml` declares it so, or that the running
+service has. Any other one is new, and everyone who can read the project sees its
+value, so the command says how to go on: `--write-only`, or `<NAME>=<value>` for a
+value that may be seen. A list of processes and the shell's history show what
+stands behind the `=`.
+
+Without a name, `env set <service>` takes many values from standard input, as lines
+of `NAME=value`. This step of a GitHub Actions job deploys an application for the
+first time:
+
+```yaml
+- run: |
+    npx -y @uniac/cli@0.3.65 deploy --no-start --project my-app --create-if-missing
+    npx -y @uniac/cli@0.3.65 env set api --project my-app <<VALUES
+    STRIPE_API_KEY='$STRIPE_API_KEY'
+    SENTRY_DSN='$SENTRY_DSN'
+    VALUES
+    npx -y @uniac/cli@0.3.65 deployment start --project my-app
+  env:
+    UNIAC_ACCESS_TOKEN: ${{ secrets.UNIAC_ACCESS_TOKEN }}
+    STRIPE_API_KEY: ${{ secrets.STRIPE_API_KEY }}
+    SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+```
+
+- In single quotes, a value arrives exactly as it is, with a `$`, a `#`, a `\` or a
+  `'` in it too. The shell puts the secret in between them all the same, but only
+  below `<<VALUES` without quotes.
+- A value of several lines stands between a line `NAME<<END` and a line `END`, with
+  any word in place of `END`. So does one that holds a quote, a space and a `#` in a
+  row.
+- Without single quotes, a line is refused that other programs read differently in a
+  `.env` file: with a comment behind its value, with text behind a closing quote,
+  with `$$`, with a `$` and the name of another of the variables, or with a `\` in
+  double quotes. The message names all such lines at once.
+- Empty lines and lines that begin with `#` are passed over.
+- A name without a value, or one that stands twice, is refused, and nothing changes.
+  No message quotes a line.
+
+### Values of a running service
+
+`service env set <service> <NAME>` gives a variable of a running service a new
+value at once, such as in place of a key that has leaked. It needs no
+`uniac.yaml` and no Docker:
+
+```bash
+pass show stripe/live | uniac service env set api STRIPE_API_KEY
+```
+
+It asks for the value in a terminal or takes it from standard input, as `env set`
+does, and `<NAME>=<value>` gives it on the command line. One command takes several
+variables, and one of them without `=<value>`. The service gets one new version
+with the values and everything else as it runs. The command waits until that is
+up. When it isn't after five minutes, the command exits `pending`, and the change
+goes on by itself.
+
+- **A variable keeps its kind.** A write-only one stays write-only. A new one is
+  write-only with `--write-only`, or where the directory's `uniac.yaml` declares it
+  so. Without either, it takes its value only as `<NAME>=<value>`.
+- **An ordinary variable becomes write-only by a deployment** of
+  [its declaration](/resources/service#write-only-variables), which hides its value
+  in earlier deployments too. Until then, the command refuses a variable that the
+  file declares write-only and the service has as an ordinary one, and exits 2.
+- **Other services keep the old value.** The command names each one that refers to
+  the variable. `service env refresh <service>` gives that one a new version with
+  what its variables refer to now, and changes nothing where it has that already.
+- **The next `uniac deploy`** keeps the value of a variable that `uniac.yaml`
+  declares without one. Otherwise it sets the value that the file gives, or removes
+  the variable.
+- **A deployment in progress** that has still to change the service ends. The
+  command names it before the change, with what it had still to change.
 
 ## Reading logs
 

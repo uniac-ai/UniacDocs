@@ -15,7 +15,9 @@ The document is a mapping with these top-level fields:
 
 Unknown fields are rejected at every level, and so is a field or list item
 without a value: `null`, `""`, or nothing after the colon or dash. Only a
-variable in `env` can be `""`. To omit an optional field, leave out its line.
+variable in `env` can be `""`, which is its value, or `~`, for one whose
+[value is given outside the file](/resources/service#environment-and-references).
+To omit an optional field, leave out its line.
 Every resource requires `type`:
 
 | `type` | What it declares | Its fields |
@@ -234,7 +236,9 @@ holds a route's domain. A route can be
 The generated description is JSON with `kind: deployable` and a `services`
 array. Each entry contains a service's name, normalized source declaration,
 environment templates, whose references stay unresolved until deployment, and
-runtime configuration. `image` becomes `container.source.ref` and `build`
+runtime configuration. A variable without a value is `null`, and a
+[write-only](/resources/service#write-only-variables) one
+`{"write_only": true}`, whether or not the file gives its value. `image` becomes `container.source.ref` and `build`
 becomes `container.source.build`, with its paths normalized relative to the
 project root and omitted at their defaults, so an all-defaults build is `{}`.
 A `type: singleton` service adds `kind: singleton`. A volume is one `volume`
@@ -246,5 +250,5 @@ build defaults, YAML formatting, and mapping or exposure-list ordering leave it
 unchanged. Reordering workspace includes or moving an identical checkout to
 another absolute path also preserves the digest. A declared `replicas`,
 `vcpu`, `memory_mib` or build `target` is part of the description even at its
-default. The digest excludes source-file and image contents and remotely
-resolved environment values.
+default. The digest excludes source-file and image contents, remotely
+resolved environment values, and the values of write-only variables.

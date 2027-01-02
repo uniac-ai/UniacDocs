@@ -12,7 +12,7 @@ composition](/composition/yaml#example-composition) has a volume for Redis.
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | Yes | Local volume name matching `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`. |
-| `size_gb` | Yes | Minimum size in GiB: a number from 1 to 4096 after truncation toward zero. [Growth](#growth) describes a later deployment that declares another. |
+| `size_gb` | Yes | Minimum size in GiB: a whole number from 1 to 4096. [Growth](#growth) describes a later deployment that declares another. |
 | `mount_path` | Yes | Absolute path of at most 1,024 bytes in UTF-8, other than `/`, with no `.` or `..` segments, repeated slashes, or trailing slash, outside `/proc`, `/sys` and `/dev`, and other than `/etc/resolv.conf`. |
 
 The resulting project-scoped name is `<service>.<name>`, up to 127 characters.
@@ -27,13 +27,25 @@ in one below the mount path, which it creates:
     type: singleton
     image: postgres:17-alpine
     env:
-      POSTGRES_PASSWORD: "<a generated password>"
+      POSTGRES_PASSWORD: { write_only: true }
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - name: data
         size_gb: 10
         mount_path: /var/lib/postgresql/data
 ```
+
+The first deployment needs the password's value,
+[between the build and the start](/cli/overview#values-of-variables):
+
+```bash
+uniac deploy --no-start
+openssl rand -hex 24 | uniac env set db POSTGRES_PASSWORD
+uniac deployment start
+```
+
+Every later `uniac deploy` keeps it. Postgres stores it in the volume, and a new
+value for the variable alone does not change it there.
 
 ## Lifecycle
 
